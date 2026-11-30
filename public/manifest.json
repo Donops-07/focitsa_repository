@@ -1212,6 +1212,36 @@
     "uploadedAt": "2026-11-25T21:07:31.760Z"
   },
   {
+    "id": "general-resource-undated-NqSIml",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Document from Opeyemi Ogunshina",
+    "fileName": "Document from Opeyemi Ogunshina",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 100,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml",
+    "fileSize": 2364047,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml",
+    "driveViewUrl": "https://drive.google.com/file/d/1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml/view",
+    "isPublic": true,
+    "tags": [
+      "all departments",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-11-30T08:38:37.027Z"
+  },
+  {
     "id": "general-resource-undated-VzEcWU",
     "courseCode": "GENERAL",
     "aliases": [],
