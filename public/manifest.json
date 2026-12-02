@@ -1302,6 +1302,41 @@
     "uploadedAt": "2026-11-26T09:33:15.622Z"
   },
   {
+    "id": "phy101-resource-undated-FrGRSi",
+    "courseCode": "PHY 101",
+    "aliases": [
+      "PHY101",
+      "PHY 101"
+    ],
+    "courseTitle": "PHY 101 POWER POINT",
+    "fileName": "PHY 101 POWER POINT.pptx",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 100,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1gnhqjlv5m9yk9_9fwdKrmBzuoyFrGRSi",
+    "fileSize": 535671,
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "fileExt": "PPTX",
+    "previewUrl": "https://drive.google.com/file/d/1gnhqjlv5m9yk9_9fwdKrmBzuoyFrGRSi/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1gnhqjlv5m9yk9_9fwdKrmBzuoyFrGRSi",
+    "driveViewUrl": "https://drive.google.com/file/d/1gnhqjlv5m9yk9_9fwdKrmBzuoyFrGRSi/view",
+    "isPublic": true,
+    "tags": [
+      "phy101",
+      "phy 101",
+      "all departments",
+      "resource",
+      "pptx"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-01T17:12:20.485Z"
+  },
+  {
     "id": "phy101-resource-undated-rvn80T",
     "courseCode": "PHY 101",
     "aliases": [
