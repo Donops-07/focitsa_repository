@@ -1,9 +1,70 @@
 {
-  "generatedAt": "2026-12-04T01:40:16.548Z",
-  "totalEntries": 95,
-  "verifiedCount": 95,
+  "generatedAt": "2026-12-05T08:42:49.355Z",
+  "totalEntries": 115,
+  "verifiedCount": 115,
   "flaggedCount": 0,
-  "duplicateCount": 0,
+  "duplicateCount": 4,
   "flagged": [],
-  "duplicates": []
+  "duplicates": [
+    {
+      "reason": "exact_checksum_match",
+      "matchKey": "sha256:6d36e09dcc3537540313102ac49981fcbd569dbb623a9039cc8af776f23419c4",
+      "duplicateFileId": "1E4lLupF1-BHybVTbeaJRI_4acMj3bW4Z",
+      "duplicateFileName": "IFT 203 Lecturenote (1).pdf",
+      "duplicateCourseCode": "IFT 203",
+      "duplicateDepartment": "Computer Science",
+      "duplicatePath": "Computer Science / 200 Level / 1st Semester / IFT 203 Lecturenote (1).pdf",
+      "duplicateUploadedAt": "2026-12-04T09:50:30.650Z",
+      "canonicalFileId": "1jTgWPsvCLeu7VvN1_dC8Bz5P1qmbqAwr",
+      "canonicalFileName": "IFT 203 Lecturenote.pdf",
+      "canonicalCourseCode": "IFT 203",
+      "canonicalDepartment": "Computer Science",
+      "canonicalPath": "Computer Science / 200 Level / 1st Semester / IFT 203 Lecturenote.pdf"
+    },
+    {
+      "reason": "exact_checksum_match",
+      "matchKey": "sha256:58c286b3b98fb27d0c16b9b60eebbd545246bd8945bc1be7ae7d1560709898e2",
+      "duplicateFileId": "1a8ennqDUXW4J21gKZ9UaPwBk97DkuI9i",
+      "duplicateFileName": "IFT203_Lecture1 (1) (1).pdf",
+      "duplicateCourseCode": "IFT 203",
+      "duplicateDepartment": "Computer Science",
+      "duplicatePath": "Computer Science / 200 Level / 1st Semester / IFT203_Lecture1 (1) (1).pdf",
+      "duplicateUploadedAt": "2026-12-04T09:50:31.902Z",
+      "canonicalFileId": "1w8uPnyATeiNPcM-rFDboRwSVKVPREQHn",
+      "canonicalFileName": "IFT203_Lecture1 (1).pdf",
+      "canonicalCourseCode": "IFT 203",
+      "canonicalDepartment": "Computer Science",
+      "canonicalPath": "Computer Science / 200 Level / 1st Semester / IFT203_Lecture1 (1).pdf"
+    },
+    {
+      "reason": "exact_checksum_match",
+      "matchKey": "md5:d41d8cd98f00b204e9800998ecf8427e",
+      "duplicateFileId": "1nduW00zW4LyqPlU4WzzYNDsgUDG0sROB",
+      "duplicateFileName": "ESI-ESI102CourseOutline7-locxirius.ppt",
+      "duplicateCourseCode": "GENERAL",
+      "duplicateDepartment": "Computer Science",
+      "duplicatePath": "Computer Science / 200 Level / 1st Semester / ESI-ESI102CourseOutline7-locxirius.ppt",
+      "duplicateUploadedAt": "2026-12-04T09:50:36.137Z",
+      "canonicalFileId": "1wrYuFBNx9zDrFv82UDgGwMYkF1LA0xCn",
+      "canonicalFileName": "IFT 211 Digital Logic Design.pdf",
+      "canonicalCourseCode": "IFT 211",
+      "canonicalDepartment": "Computer Science",
+      "canonicalPath": "Computer Science / 200 Level / 1st Semester / IFT 211 Digital Logic Design.pdf"
+    },
+    {
+      "reason": "exact_checksum_match",
+      "matchKey": "md5:d41d8cd98f00b204e9800998ecf8427e",
+      "duplicateFileId": "1WRDjjloDXpQ9p8y9IluPYw-iHV8RLZaY",
+      "duplicateFileName": "Lecture 5.pdf",
+      "duplicateCourseCode": "GENERAL",
+      "duplicateDepartment": "Computer Science",
+      "duplicatePath": "Computer Science / 200 Level / 1st Semester / Lecture 5.pdf",
+      "duplicateUploadedAt": "2026-12-04T09:50:32.728Z",
+      "canonicalFileId": "1wrYuFBNx9zDrFv82UDgGwMYkF1LA0xCn",
+      "canonicalFileName": "IFT 211 Digital Logic Design.pdf",
+      "canonicalCourseCode": "IFT 211",
+      "canonicalDepartment": "Computer Science",
+      "canonicalPath": "Computer Science / 200 Level / 1st Semester / IFT 211 Digital Logic Design.pdf"
+    }
+  ]
 }

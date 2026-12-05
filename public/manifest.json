@@ -1372,6 +1372,743 @@
     "uploadedAt": "2026-11-25T12:11:02.204Z"
   },
   {
+    "id": "csc213-resource-undated-G8CWj_",
+    "courseCode": "CSC 213",
+    "aliases": [
+      "CSC213",
+      "CSC 213",
+      "COS213",
+      "COS 213"
+    ],
+    "courseTitle": "CSC 213 (1)",
+    "fileName": "CSC 213 (1).pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1Xk4s8qXaq9E9Jj-pyjmj41RTwUG8CWj_",
+    "fileSize": 128849,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1Xk4s8qXaq9E9Jj-pyjmj41RTwUG8CWj_/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1Xk4s8qXaq9E9Jj-pyjmj41RTwUG8CWj_",
+    "driveViewUrl": "https://drive.google.com/file/d/1Xk4s8qXaq9E9Jj-pyjmj41RTwUG8CWj_/view",
+    "isPublic": true,
+    "tags": [
+      "csc213",
+      "csc 213",
+      "cos213",
+      "cos 213",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:36.837Z"
+  },
+  {
+    "id": "csc213-resource-undated-4rST0e",
+    "courseCode": "CSC 213",
+    "aliases": [
+      "CSC213",
+      "CSC 213",
+      "COS213",
+      "COS 213"
+    ],
+    "courseTitle": "CSC 213",
+    "fileName": "CSC 213.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1nw5NTpvcGynJQgSZveMNv32cps4rST0e",
+    "fileSize": 25891,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1nw5NTpvcGynJQgSZveMNv32cps4rST0e/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1nw5NTpvcGynJQgSZveMNv32cps4rST0e",
+    "driveViewUrl": "https://drive.google.com/file/d/1nw5NTpvcGynJQgSZveMNv32cps4rST0e/view",
+    "isPublic": true,
+    "tags": [
+      "csc213",
+      "csc 213",
+      "cos213",
+      "cos 213",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:33.246Z"
+  },
+  {
+    "id": "csc401-resource-undated-IRjE5I",
+    "courseCode": "CSC 401",
+    "aliases": [
+      "CSC401",
+      "CSC 401",
+      "COS401",
+      "COS 401"
+    ],
+    "courseTitle": "Artificial Intelligence",
+    "fileName": "CSC 401 Part 1.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1tU2QImxOVmU3jKVkvjwYSRfV_aIRjE5I",
+    "fileSize": 679490,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1tU2QImxOVmU3jKVkvjwYSRfV_aIRjE5I/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1tU2QImxOVmU3jKVkvjwYSRfV_aIRjE5I",
+    "driveViewUrl": "https://drive.google.com/file/d/1tU2QImxOVmU3jKVkvjwYSRfV_aIRjE5I/view",
+    "isPublic": true,
+    "tags": [
+      "artificial",
+      "intelligence",
+      "csc401",
+      "csc 401",
+      "cos401",
+      "cos 401",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:33.547Z"
+  },
+  {
+    "id": "csc401-resource-undated-_Dm4qq",
+    "courseCode": "CSC 401",
+    "aliases": [
+      "CSC401",
+      "CSC 401",
+      "COS401",
+      "COS 401"
+    ],
+    "courseTitle": "Artificial Intelligence",
+    "fileName": "CSC 401- Sofware Engineering Part 2.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1NVqTLqBnKfshI5Ju8q0XVRM_Qx_Dm4qq",
+    "fileSize": 1401224,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1NVqTLqBnKfshI5Ju8q0XVRM_Qx_Dm4qq/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1NVqTLqBnKfshI5Ju8q0XVRM_Qx_Dm4qq",
+    "driveViewUrl": "https://drive.google.com/file/d/1NVqTLqBnKfshI5Ju8q0XVRM_Qx_Dm4qq/view",
+    "isPublic": true,
+    "tags": [
+      "artificial",
+      "intelligence",
+      "csc401",
+      "csc 401",
+      "cos401",
+      "cos 401",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:33.818Z"
+  },
+  {
+    "id": "csc203-resource-undated-wh0Y10",
+    "courseCode": "CSC 203",
+    "aliases": [
+      "CSC203",
+      "CSC 203",
+      "COS203",
+      "COS 203"
+    ],
+    "courseTitle": "CSC203 LOGIC",
+    "fileName": "CSC203 LOGIC.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1thUwnbvBvmy0zmZiC09qAIPWsnwh0Y10",
+    "fileSize": 2292077,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1thUwnbvBvmy0zmZiC09qAIPWsnwh0Y10/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1thUwnbvBvmy0zmZiC09qAIPWsnwh0Y10",
+    "driveViewUrl": "https://drive.google.com/file/d/1thUwnbvBvmy0zmZiC09qAIPWsnwh0Y10/view",
+    "isPublic": true,
+    "tags": [
+      "csc203",
+      "csc 203",
+      "cos203",
+      "cos 203",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:34.138Z"
+  },
+  {
+    "id": "csc215-lecture-notes-undated-C1RtNK",
+    "courseCode": "CSC 215",
+    "aliases": [
+      "CSC215",
+      "CSC 215",
+      "COS215",
+      "COS 215"
+    ],
+    "courseTitle": "CSC215 Lecture Slides",
+    "fileName": "CSC215_Lecture_Slides.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1A7R3UuwJ5LvwEvMMQWC6e_JtD2C1RtNK",
+    "fileSize": 292158,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1A7R3UuwJ5LvwEvMMQWC6e_JtD2C1RtNK/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1A7R3UuwJ5LvwEvMMQWC6e_JtD2C1RtNK",
+    "driveViewUrl": "https://drive.google.com/file/d/1A7R3UuwJ5LvwEvMMQWC6e_JtD2C1RtNK/view",
+    "isPublic": true,
+    "tags": [
+      "csc215",
+      "csc 215",
+      "cos215",
+      "cos 215",
+      "computer science",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:34.472Z"
+  },
+  {
+    "id": "csc401-resource-undated-EFPug4",
+    "courseCode": "CSC 401",
+    "aliases": [
+      "CSC401",
+      "CSC 401",
+      "COS401",
+      "COS 401"
+    ],
+    "courseTitle": "Artificial Intelligence",
+    "fileName": "CSC401 LCT_FNL.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1W2rTQqXMW3yqgBnvVI_PqtJYzLEFPug4",
+    "fileSize": 1364325,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1W2rTQqXMW3yqgBnvVI_PqtJYzLEFPug4/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1W2rTQqXMW3yqgBnvVI_PqtJYzLEFPug4",
+    "driveViewUrl": "https://drive.google.com/file/d/1W2rTQqXMW3yqgBnvVI_PqtJYzLEFPug4/view",
+    "isPublic": true,
+    "tags": [
+      "artificial",
+      "intelligence",
+      "csc401",
+      "csc 401",
+      "cos401",
+      "cos 401",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:34.818Z"
+  },
+  {
+    "id": "general-resource-undated-rQF6TR",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "DISCRETE",
+    "fileName": "DISCRETE.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1EgHzKH5cNEGIWQSC1yesSad9YzrQF6TR",
+    "fileSize": 2251677,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1EgHzKH5cNEGIWQSC1yesSad9YzrQF6TR/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1EgHzKH5cNEGIWQSC1yesSad9YzrQF6TR",
+    "driveViewUrl": "https://drive.google.com/file/d/1EgHzKH5cNEGIWQSC1yesSad9YzrQF6TR/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:35.176Z"
+  },
+  {
+    "id": "general-resource-undated-Ou76pB",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Discrete Structures Complete Course(1)",
+    "fileName": "Discrete_Structures_Complete_Course(1).pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1zOBIgOZEIjolUoGhH3rH6PVcpMOu76pB",
+    "fileSize": 1533959,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1zOBIgOZEIjolUoGhH3rH6PVcpMOu76pB/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1zOBIgOZEIjolUoGhH3rH6PVcpMOu76pB",
+    "driveViewUrl": "https://drive.google.com/file/d/1zOBIgOZEIjolUoGhH3rH6PVcpMOu76pB/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:35.433Z"
+  },
+  {
+    "id": "ent211-resource-undated-KLwZW0",
+    "courseCode": "ENT 211",
+    "aliases": [
+      "ENT211",
+      "ENT 211"
+    ],
+    "courseTitle": "ENT211 Study Guide",
+    "fileName": "ENT211_Study_Guide.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1Ni-_tEfs87ILfdu8u75tRMyvRRKLwZW0",
+    "fileSize": 609734,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1Ni-_tEfs87ILfdu8u75tRMyvRRKLwZW0/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1Ni-_tEfs87ILfdu8u75tRMyvRRKLwZW0",
+    "driveViewUrl": "https://drive.google.com/file/d/1Ni-_tEfs87ILfdu8u75tRMyvRRKLwZW0/view",
+    "isPublic": true,
+    "tags": [
+      "ent211",
+      "ent 211",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:35.737Z"
+  },
+  {
+    "id": "ift211-resource-undated-LA0xCn",
+    "courseCode": "IFT 211",
+    "aliases": [
+      "IFT211",
+      "IFT 211",
+      "IT211",
+      "IT 211"
+    ],
+    "courseTitle": "IFT 211 Digital Logic Design",
+    "fileName": "IFT 211 Digital Logic Design.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1wrYuFBNx9zDrFv82UDgGwMYkF1LA0xCn",
+    "fileSize": 0,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1wrYuFBNx9zDrFv82UDgGwMYkF1LA0xCn/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1wrYuFBNx9zDrFv82UDgGwMYkF1LA0xCn",
+    "driveViewUrl": "https://drive.google.com/file/d/1wrYuFBNx9zDrFv82UDgGwMYkF1LA0xCn/view",
+    "isPublic": true,
+    "tags": [
+      "ift211",
+      "ift 211",
+      "it211",
+      "it 211",
+      "computer science",
+      "resource",
+      "pdf",
+      "syllabus",
+      "ppt",
+      "lecture notes"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:31.511Z"
+  },
+  {
+    "id": "gns203-resource-undated-NwGDji",
+    "courseCode": "GNS 203",
+    "aliases": [
+      "GNS203",
+      "GNS 203"
+    ],
+    "courseTitle": "GNS 203 POWER POINT BY RAHEEM, A",
+    "fileName": "GNS 203 POWER POINT BY RAHEEM, A.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "14WxBpxuWnigJ0zuLaermNh5eEhNwGDji",
+    "fileSize": 210976,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/14WxBpxuWnigJ0zuLaermNh5eEhNwGDji/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=14WxBpxuWnigJ0zuLaermNh5eEhNwGDji",
+    "driveViewUrl": "https://drive.google.com/file/d/14WxBpxuWnigJ0zuLaermNh5eEhNwGDji/view",
+    "isPublic": true,
+    "tags": [
+      "gns203",
+      "gns 203",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:36.505Z"
+  },
+  {
+    "id": "gns203-resource-undated-ckIL-C",
+    "courseCode": "GNS 203",
+    "aliases": [
+      "GNS203",
+      "GNS 203"
+    ],
+    "courseTitle": "GNS 203",
+    "fileName": "GNS 203.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1rURH0inX-ALcZxhu8QjFvsXFRcckIL-C",
+    "fileSize": 1283868,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1rURH0inX-ALcZxhu8QjFvsXFRcckIL-C/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1rURH0inX-ALcZxhu8QjFvsXFRcckIL-C",
+    "driveViewUrl": "https://drive.google.com/file/d/1rURH0inX-ALcZxhu8QjFvsXFRcckIL-C/view",
+    "isPublic": true,
+    "tags": [
+      "gns203",
+      "gns 203",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:30.031Z"
+  },
+  {
+    "id": "general-resource-undated-jYh-cJ",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Here it is Now give me all the solution",
+    "fileName": "Here it is -Now give me all the solution.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1qshp-8x6M6zZSushldokF9k8OdjYh-cJ",
+    "fileSize": 117453,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1qshp-8x6M6zZSushldokF9k8OdjYh-cJ/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1qshp-8x6M6zZSushldokF9k8OdjYh-cJ",
+    "driveViewUrl": "https://drive.google.com/file/d/1qshp-8x6M6zZSushldokF9k8OdjYh-cJ/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:30.360Z"
+  },
+  {
+    "id": "ift203-lecture-notes-undated-mbqAwr",
+    "courseCode": "IFT 203",
+    "aliases": [
+      "IFT203",
+      "IFT 203",
+      "IT203",
+      "IT 203"
+    ],
+    "courseTitle": "IFT 203 Lecturenote",
+    "fileName": "IFT 203 Lecturenote.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1jTgWPsvCLeu7VvN1_dC8Bz5P1qmbqAwr",
+    "fileSize": 178798,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1jTgWPsvCLeu7VvN1_dC8Bz5P1qmbqAwr/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1jTgWPsvCLeu7VvN1_dC8Bz5P1qmbqAwr",
+    "driveViewUrl": "https://drive.google.com/file/d/1jTgWPsvCLeu7VvN1_dC8Bz5P1qmbqAwr/view",
+    "isPublic": true,
+    "tags": [
+      "ift203",
+      "ift 203",
+      "it203",
+      "it 203",
+      "computer science",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:37.216Z"
+  },
+  {
+    "id": "ift211-resource-undated-97GYL4",
+    "courseCode": "IFT 211",
+    "aliases": [
+      "IFT211",
+      "IFT 211",
+      "IT211",
+      "IT 211"
+    ],
+    "courseTitle": "IFT 211 Assignment",
+    "fileName": "IFT 211 Assignment .pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1syz47qejhmb2sjV4UC9uc_9Qyl97GYL4",
+    "fileSize": 197236,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1syz47qejhmb2sjV4UC9uc_9Qyl97GYL4/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1syz47qejhmb2sjV4UC9uc_9Qyl97GYL4",
+    "driveViewUrl": "https://drive.google.com/file/d/1syz47qejhmb2sjV4UC9uc_9Qyl97GYL4/view",
+    "isPublic": true,
+    "tags": [
+      "ift211",
+      "ift 211",
+      "it211",
+      "it 211",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:31.004Z"
+  },
+  {
+    "id": "ift203-lecture-notes-undated-PREQHn",
+    "courseCode": "IFT 203",
+    "aliases": [
+      "IFT203",
+      "IFT 203",
+      "IT203",
+      "IT 203"
+    ],
+    "courseTitle": "IFT203 Lecture1 (1)",
+    "fileName": "IFT203_Lecture1 (1).pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1w8uPnyATeiNPcM-rFDboRwSVKVPREQHn",
+    "fileSize": 2014029,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1w8uPnyATeiNPcM-rFDboRwSVKVPREQHn/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1w8uPnyATeiNPcM-rFDboRwSVKVPREQHn",
+    "driveViewUrl": "https://drive.google.com/file/d/1w8uPnyATeiNPcM-rFDboRwSVKVPREQHn/view",
+    "isPublic": true,
+    "tags": [
+      "ift203",
+      "ift 203",
+      "it203",
+      "it 203",
+      "computer science",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:37.616Z"
+  },
+  {
+    "id": "ift211-resource-undated-uRJEli",
+    "courseCode": "IFT 211",
+    "aliases": [
+      "IFT211",
+      "IFT 211",
+      "IT211",
+      "IT 211"
+    ],
+    "courseTitle": "IFT211 Practice MCQs 200",
+    "fileName": "IFT211_Practice_MCQs_200.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1Bkc5Pzahrtt3yoHBe3-J_paQdjuRJEli",
+    "fileSize": 141150,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1Bkc5Pzahrtt3yoHBe3-J_paQdjuRJEli/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1Bkc5Pzahrtt3yoHBe3-J_paQdjuRJEli",
+    "driveViewUrl": "https://drive.google.com/file/d/1Bkc5Pzahrtt3yoHBe3-J_paQdjuRJEli/view",
+    "isPublic": true,
+    "tags": [
+      "ift211",
+      "ift 211",
+      "it211",
+      "it 211",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:32.338Z"
+  },
+  {
+    "id": "mth211-resource-undated-mxtdnO",
+    "courseCode": "MTH 211",
+    "aliases": [
+      "MTH211",
+      "MTH 211"
+    ],
+    "courseTitle": "MTH 211 EXAM pg 2 091236",
+    "fileName": "MTH 211 EXAM pg 2_091236.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1unOMYjHjzfVMqx8NakieX96Ji-mxtdnO",
+    "fileSize": 326953,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1unOMYjHjzfVMqx8NakieX96Ji-mxtdnO/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1unOMYjHjzfVMqx8NakieX96Ji-mxtdnO",
+    "driveViewUrl": "https://drive.google.com/file/d/1unOMYjHjzfVMqx8NakieX96Ji-mxtdnO/view",
+    "isPublic": true,
+    "tags": [
+      "mth211",
+      "mth 211",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:33.044Z"
+  },
+  {
+    "id": "general-resource-undated-jpsC96",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Networking MCQ 70 Questions",
+    "fileName": "Networking_MCQ_70_Questions.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1Q2u1KgrcmE1zj3wLYoeIF906mAjpsC96",
+    "fileSize": 122738,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1Q2u1KgrcmE1zj3wLYoeIF906mAjpsC96/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1Q2u1KgrcmE1zj3wLYoeIF906mAjpsC96",
+    "driveViewUrl": "https://drive.google.com/file/d/1Q2u1KgrcmE1zj3wLYoeIF906mAjpsC96/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-04T09:50:29.601Z"
+  },
+  {
     "id": "csc202-resource-undated-vBcZp0",
     "courseCode": "CSC 202",
     "aliases": [
