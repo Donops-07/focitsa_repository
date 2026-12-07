@@ -49,7 +49,7 @@
   },
   "COS301": {
     "code": "COS 301",
-    "title": "Operating Systems",
+    "title": "Algorithms and Data Structures",
     "department": "Computer Science",
     "level": 300,
     "semester": 1,
@@ -86,6 +86,14 @@
     "level": 300,
     "semester": 2,
     "aliases": ["CSC 306", "CSC306"]
+  },
+  "COS308": {
+    "code": "COS 308",
+    "title": "Operating Systems",
+    "department": "Computer Science",
+    "level": 300,
+    "semester": 2,
+    "aliases": ["CSC 308", "CSC308"]
   },
   "COS401": {
     "code": "COS 401",
@@ -162,12 +170,12 @@
   },
   "CSC301": {
     "code": "CSC 301",
-    "title": "Operating Systems",
+    "title": "Algorithms and Data Structures",
     "department": "Computer Science",
     "level": 300,
     "semester": 1,
     "aliases": ["COS 301", "COS301"],
-    "keywords": ["operating systems", "operating system"]
+    "keywords": ["algorithms and data structures"]
   },
   "CSC302": {
     "code": "CSC 302",
@@ -204,6 +212,15 @@
     "semester": 2,
     "aliases": ["COS 306", "COS306"],
     "keywords": ["software engineering"]
+  },
+  "CSC308": {
+    "code": "CSC 308",
+    "title": "Operating Systems",
+    "department": "Computer Science",
+    "level": 300,
+    "semester": 2,
+    "aliases": ["COS 308", "COS308"],
+    "keywords": ["operating systems", "operating system"]
   },
   "CSC401": {
     "code": "CSC 401",

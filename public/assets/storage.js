@@ -26,6 +26,7 @@
   const CHUNK_SIZE = 131072; // 128 KB aligned slices
   const OFFLINE_CONCURRENCY = 3;
   const MAX_FULL_MODE_BYTES = 4 * 1024 * 1024; // 4 MB limit for mode=full
+  const MAX_BLOB_ASSEMBLY_BYTES = 50 * 1024 * 1024; // 50 MB hard ceiling for client Blob assembly
 
   const VALID_THEMES = new Set(['light', 'sepia', 'dark']);
   const VALID_FONT_FAMILIES = new Set(['sans', 'serif']);
@@ -594,7 +595,10 @@
     try {
       const workerCount = Math.min(Math.max(1, concurrency), slices.length);
       await Promise.all(Array.from({ length: workerCount }, () => workerLoop()));
-      return new Blob(buffers, { type: mimeType || 'application/pdf' });
+      const blob = new Blob(buffers, { type: mimeType || 'application/pdf' });
+      buffers.fill(null);
+      buffers.length = 0;
+      return blob;
     } finally {
       if (signal && typeof signal.removeEventListener === 'function') {
         signal.removeEventListener('abort', onExternalAbort);
@@ -812,6 +816,8 @@
   const activeDownloads = new Map();
   /** @type {Map<string, ReturnType<typeof setTimeout>>} */
   const activeBlobUrlTimers = new Map();
+  let activeLargeDownloadFileId = null;
+  let lastBlobUrl = null;
 
   function sanitizeFileName(rawName, fileExt = 'PDF') {
     const extRaw = String(fileExt || 'PDF').trim().replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -858,6 +864,20 @@
     return { triggered: true, href, fileName };
   }
 
+  function revokeBlobUrlNow(blobUrl) {
+    if (!blobUrl || typeof blobUrl !== 'string') return;
+    if (activeBlobUrlTimers.has(blobUrl)) {
+      clearTimeout(activeBlobUrlTimers.get(blobUrl));
+      activeBlobUrlTimers.delete(blobUrl);
+    }
+    if (lastBlobUrl === blobUrl) {
+      lastBlobUrl = null;
+    }
+    if (blobUrl.startsWith('blob:') && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      try { URL.revokeObjectURL(blobUrl); } catch (_) { }
+    }
+  }
+
   function scheduleBlobUrlRevoke(blobUrl, delayMs = BLOB_REVOKE_DELAY_MS) {
     if (!blobUrl || !blobUrl.startsWith('blob:')) return;
     if (activeBlobUrlTimers.has(blobUrl)) {
@@ -865,6 +885,9 @@
     }
     const timer = setTimeout(() => {
       activeBlobUrlTimers.delete(blobUrl);
+      if (lastBlobUrl === blobUrl) {
+        lastBlobUrl = null;
+      }
       if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
         try { URL.revokeObjectURL(blobUrl); } catch (_) { }
       }
@@ -877,6 +900,7 @@
 
   const DownloadManager = {
     BLOB_REVOKE_DELAY_MS,
+    MAX_BLOB_ASSEMBLY_BYTES,
 
     isDownloading(fileId) {
       return Boolean(fileId && activeDownloads.has(fileId));
@@ -886,10 +910,24 @@
       return activeDownloads.size;
     },
 
+    getActiveLargeDownloadFileId() {
+      return activeLargeDownloadFileId;
+    },
+
+    revokeBlobUrl(blobUrl) {
+      revokeBlobUrlNow(blobUrl);
+    },
+
     cancelDownload(fileId) {
       const controller = activeDownloads.get(fileId);
       if (!controller) return false;
       activeDownloads.delete(fileId);
+      if (activeLargeDownloadFileId === fileId) {
+        activeLargeDownloadFileId = null;
+      }
+      if (lastBlobUrl) {
+        revokeBlobUrlNow(lastBlobUrl);
+      }
       controller.abort();
       return true;
     },
@@ -900,6 +938,19 @@
       if (isWorkspaceDoc) return true;
       const size = Number(resource.fileSize);
       return Number.isSafeInteger(size) && size > 0 && size <= MAX_FULL_MODE_BYTES;
+    },
+
+    canAssembleInBrowser(resource) {
+      if (!resource || !resource.fileId) return false;
+      if (this.canUseNativeDirectDownload(resource)) return true;
+      const size = Number(resource.fileSize);
+      return Number.isSafeInteger(size) && size > 0 && size <= MAX_BLOB_ASSEMBLY_BYTES;
+    },
+
+    isLargeChunkDownload(resource) {
+      if (!resource || !resource.fileId || this.canUseNativeDirectDownload(resource)) return false;
+      const size = Number(resource.fileSize);
+      return Number.isSafeInteger(size) && size > MAX_FULL_MODE_BYTES && size <= MAX_BLOB_ASSEMBLY_BYTES;
     },
 
     getDirectDownloadUrl(resource, versionTag) {
@@ -936,6 +987,7 @@
       activeDownloads.set(fileId, controller);
       onStateChange?.({ fileId, resourceId: resource.id, fileName: safeName, active: true });
 
+      let acquiredLargeSlot = false;
       try {
         const readCache = typeof cacheGetImpl === 'function' ? cacheGetImpl : (id) => OfflineBlobCache.get(id);
         const cached = await readCache(fileId);
@@ -944,10 +996,12 @@
         }
 
         if (cached?.blob) {
+          if (lastBlobUrl) revokeBlobUrlNow(lastBlobUrl);
           const blobUrl =
             typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
               ? URL.createObjectURL(cached.blob)
               : 'blob:offline-mock';
+          lastBlobUrl = blobUrl;
           scheduleBlobUrlRevoke(blobUrl, BLOB_REVOKE_DELAY_MS);
           triggerBrowserDownloadAnchor(blobUrl, safeName);
           const result = {
@@ -979,6 +1033,29 @@
         }
 
         const fileSize = Number(resource.fileSize);
+        if (!Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > MAX_BLOB_ASSEMBLY_BYTES) {
+          return {
+            status: 'too_large',
+            fileId,
+            fileName: safeName,
+            fileSize: Number.isFinite(fileSize) ? fileSize : 0,
+            maxBytes: MAX_BLOB_ASSEMBLY_BYTES,
+          };
+        }
+
+        if (activeLargeDownloadFileId && activeLargeDownloadFileId !== fileId) {
+          return {
+            status: 'busy_other_large',
+            fileId,
+            fileName: safeName,
+            activeFileId: activeLargeDownloadFileId,
+          };
+        }
+
+        activeLargeDownloadFileId = fileId;
+        acquiredLargeSlot = true;
+        onProgress?.({ loaded: 0, total: fileSize, percent: 0 });
+
         const blob = await assembleChunksWithConcurrency({
           fileId,
           fileSize,
@@ -995,10 +1072,12 @@
           throw new DOMException('Aborted', 'AbortError');
         }
 
+        if (lastBlobUrl) revokeBlobUrlNow(lastBlobUrl);
         const blobUrl =
           typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
             ? URL.createObjectURL(blob)
             : 'blob:assembled-mock';
+        lastBlobUrl = blobUrl;
         scheduleBlobUrlRevoke(blobUrl, BLOB_REVOKE_DELAY_MS);
         triggerBrowserDownloadAnchor(blobUrl, safeName);
 
@@ -1022,6 +1101,9 @@
         onError?.(err, { status: 'error', fileId, fileName: safeName });
         throw err;
       } finally {
+        if (acquiredLargeSlot && activeLargeDownloadFileId === fileId) {
+          activeLargeDownloadFileId = null;
+        }
         if (activeDownloads.get(fileId) === controller) {
           activeDownloads.delete(fileId);
         }
@@ -1038,6 +1120,7 @@
     CHUNK_SIZE,
     OFFLINE_CONCURRENCY,
     MAX_FULL_MODE_BYTES,
+    MAX_BLOB_ASSEMBLY_BYTES,
     computeVersionTag,
     sanitizeFileName,
     ProgressStore,

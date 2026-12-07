@@ -138,12 +138,14 @@ const COURSE_KEYWORD_INDEX = (() => {
   const entries = [];
   for (const [courseKey, meta] of Object.entries(COURSE_REGISTRY)) {
     if (!Array.isArray(meta?.keywords)) continue;
+    const level = Number.isFinite(Number(meta?.level)) ? Number(meta.level) : null;
     for (const rawKw of meta.keywords) {
       const keyword = String(rawKw || '').trim().toLowerCase().replace(/\s+/g, ' ');
       if (!keyword) continue;
       const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       entries.push({
         courseKey,
+        level,
         keyword,
         regex: new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i'),
       });
@@ -195,10 +197,12 @@ function extractCourseCode(text) {
 /**
  * Infer a canonical course code from descriptive filename text using registry keywords.
  * Runs only as a fallback when no explicit course code appears in folders or filenames.
+ * Scoped to folderLevel when present so folder level authority cannot be crossed.
  * @param {string} text
+ * @param {{ folderLevel?: number|null }} [options]
  * @returns {string|null}
  */
-function inferCourseCodeFromText(text) {
+function inferCourseCodeFromText(text, { folderLevel = null } = {}) {
   if (typeof text !== 'string' || !text.trim()) return null;
   const normalized = text
     .replace(/\.[^/.]+$/, '')
@@ -207,7 +211,12 @@ function inferCourseCodeFromText(text) {
     .trim();
   if (!normalized) return null;
 
+  const scopedLevel = Number.isFinite(Number(folderLevel)) ? Number(folderLevel) : null;
+
   for (const entry of COURSE_KEYWORD_INDEX) {
+    if (scopedLevel !== null && entry.level !== null && entry.level !== scopedLevel) {
+      continue;
+    }
     if (entry.regex.test(normalized)) {
       return entry.courseKey;
     }
@@ -520,17 +529,17 @@ function buildManifestEntry(file, pathSegments) {
     }
   }
 
-  // Extract course code: prefer course folder, fall back to filename, then keyword inference
+  // Extract course code: prefer course folder, fall back to filename, then level-scoped keyword inference
   const explicitCode = extractCourseCode(courseSeg) || extractCourseCode(file.name);
-  const inferredCode = explicitCode ? null : inferCourseCodeFromText(file.name);
+  const inferredCode = explicitCode ? null : inferCourseCodeFromText(file.name, { folderLevel: level });
   const rawCode = explicitCode || inferredCode;
   const registry = lookupRegistry(rawCode);
   const aliases = buildCourseAliases(rawCode, registry);
 
-  // When a file is rescued via keyword inference, backfill canonical level/semester from registry
+  // Backfill missing level/semester from registry without ever overwriting folder-derived values
   if (inferredCode && registry) {
-    if (registry.level) level = registry.level;
-    if (registry.semester) semester = registry.semester;
+    if (!level && registry.level) level = registry.level;
+    if (!semester && registry.semester) semester = registry.semester;
   }
 
   // Enrich level and semester from registry or course code digit if absent from folders

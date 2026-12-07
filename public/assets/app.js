@@ -74,6 +74,9 @@ const state = {
   courseCategoryTab: new Map(),
   renderedGroupItems: new Map(),
   appToastTimer: null,
+  activeAppToastBlobUrl: null,
+  downloadMenuResource: null,
+  downloadMenuTrigger: null,
 };
 
 // ── DOM References ────────────────────────────────────────────────────────────
@@ -151,6 +154,16 @@ const dom = {
   readerPageLabel: document.getElementById('reader-page-label'),
   readerPageInput: document.getElementById('reader-page-input'),
   readerPageNext: document.getElementById('reader-page-next'),
+
+  downloadMenuDialog: document.getElementById('download-menu-dialog'),
+  downloadMenuTitle: document.getElementById('download-menu-title'),
+  downloadMenuMeta: document.getElementById('download-menu-meta'),
+  btnDownloadMenuClose: document.getElementById('btn-download-menu-close'),
+  btnMenuDownloadLocal: document.getElementById('btn-menu-download-local'),
+  downloadMenuLocalSub: document.getElementById('download-menu-local-sub'),
+  linkMenuOpenDrive: document.getElementById('link-menu-open-drive'),
+  downloadMenuDriveSub: document.getElementById('download-menu-drive-sub'),
+  downloadMenuNote: document.getElementById('download-menu-note'),
 };
 
 // ── Security & Formatting Helpers ─────────────────────────────────────────────
@@ -206,17 +219,29 @@ function debounce(fn, ms) {
   };
 }
 
+function revokeAppToastBlob() {
+  if (state.activeAppToastBlobUrl) {
+    window.FocitStorage?.DownloadManager?.revokeBlobUrl?.(state.activeAppToastBlobUrl);
+    state.activeAppToastBlobUrl = null;
+  }
+}
+
 function showAppInteractiveToast({
   message = '',
   actionLabel = '',
   actionHref = '',
   actionDownload = '',
+  actionTarget = '',
   onAction = null,
   dismissible = false,
   durationMs = 3200,
 } = {}) {
   if (!dom.appToast) return;
   clearTimeout(state.appToastTimer);
+  if (state.activeAppToastBlobUrl && state.activeAppToastBlobUrl !== actionHref) {
+    revokeAppToastBlob();
+  }
+  state.activeAppToastBlobUrl = actionHref && String(actionHref).startsWith('blob:') ? actionHref : null;
   dom.appToast.innerHTML = '';
 
   const inner = document.createElement('div');
@@ -237,7 +262,12 @@ function showAppInteractiveToast({
         link.className = 'toast-action-btn';
         link.href = actionHref;
         if (actionDownload) link.download = actionDownload;
-        link.rel = 'noopener';
+        if (actionTarget === '_blank') {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        } else {
+          link.rel = 'noopener';
+        }
         link.textContent = actionLabel;
         actions.appendChild(link);
       } else {
@@ -260,6 +290,7 @@ function showAppInteractiveToast({
       dismissBtn.textContent = '×';
       dismissBtn.addEventListener('click', () => {
         clearTimeout(state.appToastTimer);
+        revokeAppToastBlob();
         dom.appToast?.classList.add('hidden');
       });
       actions.appendChild(dismissBtn);
@@ -300,26 +331,18 @@ function handleResourceDownload(resource) {
     return;
   }
 
+  const urls = getSafeDriveUrls(resource);
   const versionTag = window.FocitStorage.computeVersionTag(resource);
   const safeName = window.FocitStorage.sanitizeFileName(
     resource.fileName || resource.courseTitle || resource.fileId,
     resource.fileExt || 'PDF'
   );
-  const isNative = DownloadManager.canUseNativeDirectDownload(resource);
 
   DownloadManager.startDownload({
     resource,
     versionTag,
-    onStateChange: ({ active }) => {
+    onStateChange: () => {
       patchProgressAndOfflineUI();
-      if (active && !isNative) {
-        presentDownloadToast({
-          message: `Downloading ${safeName}… 0%`,
-          actionLabel: 'Cancel',
-          onAction: () => DownloadManager.cancelDownload(resource.fileId),
-          durationMs: 0,
-        });
-      }
     },
     onProgress: ({ percent }) => {
       const pctLabel = percent !== null && Number.isFinite(percent) ? ` ${percent}%` : '';
@@ -353,11 +376,135 @@ function handleResourceDownload(resource) {
       } else {
         presentDownloadToast({
           message: `Download failed: ${err?.message || 'Check connection'}`,
-          durationMs: 4200,
+          actionLabel: urls.valid ? 'Open in Drive' : '',
+          actionHref: urls.valid ? urls.driveViewUrl : '',
+          actionTarget: '_blank',
+          dismissible: true,
+          durationMs: 6000,
         });
       }
     },
+  }).then((result) => {
+    if (result?.status === 'too_large') {
+      presentDownloadToast({
+        message: `${safeName} exceeds the 50 MB browser limit.`,
+        actionLabel: urls.valid ? 'Open in Drive' : '',
+        actionHref: urls.valid ? urls.driveViewUrl : '',
+        actionTarget: '_blank',
+        dismissible: true,
+        durationMs: 6000,
+      });
+    } else if (result?.status === 'busy_other_large' && !DownloadManager.getActiveLargeDownloadFileId()) {
+      presentDownloadToast({
+        message: 'Another large download is already in progress.',
+        durationMs: 2800,
+      });
+    }
   }).catch(() => {});
+}
+
+function openDownloadMenu(resource, triggerBtn = null) {
+  if (!resource || !dom.downloadMenuDialog) {
+    handleResourceDownload(resource);
+    return;
+  }
+
+  const DownloadManager = window.FocitStorage?.DownloadManager;
+  const urls = getSafeDriveUrls(resource);
+  const displayName = cleanDisplayFileName(resource.fileName, resource.courseTitle || resource.courseCode);
+  const ext = String(resource.fileExt || 'FILE').toUpperCase();
+  const sizeStr = formatBytes(resource.fileSize);
+  const fileSize = Number(resource.fileSize) || 0;
+
+  state.downloadMenuResource = resource;
+  state.downloadMenuTrigger = triggerBtn || null;
+
+  if (dom.downloadMenuTitle) {
+    dom.downloadMenuTitle.textContent = displayName;
+    dom.downloadMenuTitle.title = resource.fileName || displayName;
+  }
+  if (dom.downloadMenuMeta) {
+    dom.downloadMenuMeta.textContent = [ext, sizeStr].filter(Boolean).join(' · ');
+  }
+
+  const isCachedOffline = state.offlineFileIds.has(resource.fileId);
+  const isThisDownloading = Boolean(DownloadManager?.isDownloading?.(resource.fileId));
+  const activeLargeId = DownloadManager?.getActiveLargeDownloadFileId?.() || null;
+  const isOtherLargeBusy = Boolean(
+    activeLargeId &&
+    activeLargeId !== resource.fileId &&
+    DownloadManager?.isLargeChunkDownload?.(resource)
+  );
+  const canLocal = DownloadManager?.canAssembleInBrowser
+    ? DownloadManager.canAssembleInBrowser(resource)
+    : urls.valid;
+
+  if (dom.btnMenuDownloadLocal && dom.downloadMenuLocalSub) {
+    let disabled = false;
+    let subtext = sizeStr ? `Save local copy (${sizeStr})` : 'Save local copy';
+
+    if (!urls.valid) {
+      disabled = true;
+      subtext = 'File unavailable';
+    } else if (isThisDownloading) {
+      disabled = true;
+      subtext = 'Downloading… (already in progress)';
+    } else if (isCachedOffline) {
+      subtext = 'Instant save from offline cache';
+    } else if (!canLocal) {
+      disabled = true;
+      subtext = 'Exceeds 50 MB browser limit — open in Google Drive';
+    } else if (isOtherLargeBusy) {
+      disabled = true;
+      subtext = 'Finish or cancel the active large download first';
+    }
+
+    dom.btnMenuDownloadLocal.disabled = disabled;
+    dom.btnMenuDownloadLocal.setAttribute('aria-busy', isThisDownloading ? 'true' : 'false');
+    dom.downloadMenuLocalSub.textContent = subtext;
+  }
+
+  if (dom.downloadMenuNote) {
+    if (!canLocal && !isCachedOffline) {
+      dom.downloadMenuNote.textContent = 'Files over 50 MB cannot be assembled in browser memory. Use Open in Google Drive to download directly.';
+      dom.downloadMenuNote.classList.remove('hidden');
+    } else if (fileSize > 10 * 1024 * 1024 && !isCachedOffline) {
+      dom.downloadMenuNote.textContent = `Large file (${sizeStr}) — uses mobile data. Tap Download to Device to confirm, or Open in Google Drive.`;
+      dom.downloadMenuNote.classList.remove('hidden');
+    } else {
+      dom.downloadMenuNote.textContent = '';
+      dom.downloadMenuNote.classList.add('hidden');
+    }
+  }
+
+  if (dom.linkMenuOpenDrive) {
+    const driveValid = urls.valid && SAFE_DRIVE_URL_RE.test(urls.driveViewUrl);
+    if (driveValid) {
+      dom.linkMenuOpenDrive.href = urls.driveViewUrl;
+      dom.linkMenuOpenDrive.classList.remove('hidden');
+    } else {
+      dom.linkMenuOpenDrive.href = '#';
+      dom.linkMenuOpenDrive.classList.add('hidden');
+    }
+  }
+
+  if (!dom.downloadMenuDialog.open) {
+    dom.downloadMenuDialog.showModal();
+  }
+  syncDialogLockClass();
+}
+
+function closeDownloadMenu({ restoreFocus = true } = {}) {
+  const trigger = state.downloadMenuTrigger;
+  state.downloadMenuResource = null;
+  state.downloadMenuTrigger = null;
+  if (dom.downloadMenuDialog?.open) {
+    dom.downloadMenuDialog.close();
+  }
+  syncDialogLockClass();
+  if (restoreFocus && trigger && typeof trigger.focus === 'function') {
+    trigger.focus();
+  }
 }
 
 function syncDialogLockClass() {
@@ -1186,8 +1333,9 @@ function buildResourceRow(r, prog) {
         data-action="download"
         data-resource-id="${escHtml(r.id)}"
         data-file-id="${escHtml(r.fileId)}"
-        aria-label="${isDownloading ? `Downloading ${escHtml(displayFileName)}` : `Download ${escHtml(displayFileName)}`}"
-        title="${isDownloading ? 'Downloading…' : 'Download file'}"
+        aria-label="${isDownloading ? `Downloading ${escHtml(displayFileName)}` : `Download or open ${escHtml(displayFileName)} in Drive`}"
+        aria-haspopup="dialog"
+        title="${isDownloading ? 'Downloading…' : 'Download or open in Drive'}"
         ${(!urls.valid || isDownloading) ? 'disabled' : ''}
         ${isDownloading ? 'aria-busy="true"' : ''}
       >
@@ -1260,9 +1408,9 @@ function patchProgressAndOfflineUI() {
       downloadBtn.setAttribute('aria-busy', isDownloading ? 'true' : 'false');
       downloadBtn.setAttribute(
         'aria-label',
-        isDownloading ? `Downloading ${displayName}` : `Download ${displayName}`
+        isDownloading ? `Downloading ${displayName}` : `Download or open ${displayName} in Drive`
       );
-      downloadBtn.title = isDownloading ? 'Downloading…' : 'Download file';
+      downloadBtn.title = isDownloading ? 'Downloading…' : 'Download or open in Drive';
     }
   });
 
@@ -1410,8 +1558,29 @@ function wireReaderEvents() {
 
   dom.readerBtnDownload?.addEventListener('click', () => {
     if (readerController.currentResource) {
-      handleResourceDownload(readerController.currentResource);
+      openDownloadMenu(readerController.currentResource, dom.readerBtnDownload);
     }
+  });
+
+  dom.btnDownloadMenuClose?.addEventListener('click', () => closeDownloadMenu());
+  dom.downloadMenuDialog?.addEventListener('click', (e) => {
+    if (e.target === dom.downloadMenuDialog) {
+      closeDownloadMenu();
+    }
+  });
+  dom.downloadMenuDialog?.addEventListener('close', () => {
+    state.downloadMenuResource = null;
+    syncDialogLockClass();
+  });
+  dom.btnMenuDownloadLocal?.addEventListener('click', () => {
+    const resource = state.downloadMenuResource;
+    closeDownloadMenu({ restoreFocus: false });
+    if (resource) {
+      handleResourceDownload(resource);
+    }
+  });
+  dom.linkMenuOpenDrive?.addEventListener('click', () => {
+    setTimeout(() => closeDownloadMenu({ restoreFocus: false }), 0);
   });
 
   dom.readerBtnDisplay?.addEventListener('click', () => {
@@ -1599,7 +1768,7 @@ function init() {
 
       if (action === 'download') {
         e.stopPropagation();
-        handleResourceDownload(resource);
+        openDownloadMenu(resource, actionEl);
         return;
       }
 

@@ -152,6 +152,18 @@
     return '#';
   }
 
+  function getSafeDriveViewUrl(resource) {
+    const candidate = String(resource?.driveViewUrl || '').trim();
+    if (SAFE_DRIVE_URL_RE.test(candidate)) {
+      return candidate;
+    }
+    const fileId = String(resource?.fileId || '').trim();
+    if (SAFE_DRIVE_ID_RE.test(fileId)) {
+      return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+    }
+    return null;
+  }
+
   function getSafePreviewUrl(resource) {
     const candidate = String(resource?.previewUrl || '').trim();
     if (SAFE_DRIVE_URL_RE.test(candidate)) {
@@ -242,6 +254,8 @@
       fileSize,
       versionTag = '1',
       chunkSize = CHUNK_SIZE,
+      maxConcurrency = 4,
+      maxCachedBuckets = 16,
       retryDelayMs = 450,
       maxTransientRetries = 1,
       fetchImpl = typeof fetch === 'function' ? (url, opts) => globalThis.fetch(url, opts) : null,
@@ -253,6 +267,8 @@
       this.fileSize = Number(fileSize);
       this.versionTag = String(versionTag || '1');
       this.chunkSize = chunkSize;
+      this.maxConcurrency = Math.max(1, Number(maxConcurrency) || 4);
+      this.maxCachedBuckets = Math.max(0, Number(maxCachedBuckets) || 0);
       this.retryDelayMs = retryDelayMs;
       this.maxTransientRetries = maxTransientRetries;
       this.fetchImpl = fetchImpl;
@@ -261,12 +277,47 @@
       this.onChunkLoaded = onChunkLoaded;
       /** @type {Map<number, Promise<Uint8Array>>} */
       this.inFlight = new Map();
+      /** @type {Map<number, Uint8Array>} */
+      this.bucketCache = new Map();
+      this.activeRequests = 0;
+      this.waitQueue = [];
       this.aborted = false;
     }
 
     abort() {
       this.aborted = true;
       this.inFlight.clear();
+      this.bucketCache.clear();
+      const pending = this.waitQueue.splice(0);
+      for (const waiter of pending) {
+        waiter.reject(new DOMException('Aborted', 'AbortError'));
+      }
+    }
+
+    acquireSlot() {
+      if (this.aborted || this.signal?.aborted) {
+        return Promise.reject(new DOMException('Aborted', 'AbortError'));
+      }
+      if (this.activeRequests < this.maxConcurrency) {
+        this.activeRequests += 1;
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        this.waitQueue.push({ resolve, reject });
+      });
+    }
+
+    releaseSlot() {
+      this.activeRequests = Math.max(0, this.activeRequests - 1);
+      while (this.waitQueue.length > 0 && this.activeRequests < this.maxConcurrency) {
+        const next = this.waitQueue.shift();
+        if (this.aborted || this.signal?.aborted) {
+          next.reject(new DOMException('Aborted', 'AbortError'));
+        } else {
+          this.activeRequests += 1;
+          next.resolve();
+        }
+      }
     }
 
     getBucketBounds(bucketIdx) {
@@ -285,7 +336,30 @@
       return true;
     }
 
+    cacheBucket(bucketIdx, bytes) {
+      if (this.maxCachedBuckets <= 0 || this.aborted || this.signal?.aborted) return;
+      if (this.bucketCache.has(bucketIdx)) {
+        this.bucketCache.delete(bucketIdx);
+      }
+      this.bucketCache.set(bucketIdx, bytes);
+      while (this.bucketCache.size > this.maxCachedBuckets) {
+        const oldestKey = this.bucketCache.keys().next().value;
+        this.bucketCache.delete(oldestKey);
+      }
+    }
+
     fetchBucket(bucketIdx) {
+      if (this.aborted || this.signal?.aborted) {
+        return Promise.reject(new DOMException('Aborted', 'AbortError'));
+      }
+
+      if (this.bucketCache.has(bucketIdx)) {
+        const cached = this.bucketCache.get(bucketIdx);
+        this.bucketCache.delete(bucketIdx);
+        this.bucketCache.set(bucketIdx, cached);
+        return Promise.resolve(cached);
+      }
+
       if (this.inFlight.has(bucketIdx)) {
         return this.inFlight.get(bucketIdx);
       }
@@ -298,31 +372,43 @@
           throw new Error('Fetch API is unavailable.');
         }
 
-        let attempt = 0;
-        const doFetch = this.fetchImpl;
-        while (true) {
-          try {
-            const res = await doFetch(url, { signal: this.signal });
-            if (!res.ok) {
-              throw await parseProxyError(res);
+        await this.acquireSlot();
+        try {
+          let attempt = 0;
+          const doFetch = this.fetchImpl;
+          while (true) {
+            if (this.aborted || this.signal?.aborted) {
+              throw new DOMException('Aborted', 'AbortError');
             }
-            const ab = await res.arrayBuffer();
-            const bytes = new Uint8Array(ab);
-            if (!this.aborted && typeof this.onChunkLoaded === 'function') {
-              this.onChunkLoaded({ bucketIdx, start, end, byteLength: bytes.byteLength });
-            }
-            return bytes;
-          } catch (err) {
-            if (attempt < this.maxTransientRetries && this.isTransientRetryable(err)) {
-              attempt += 1;
-              await new Promise((r) => setTimeout(r, this.retryDelayMs));
+            try {
+              const res = await doFetch(url, { signal: this.signal });
+              if (!res.ok) {
+                throw await parseProxyError(res);
+              }
+              const ab = await res.arrayBuffer();
+              const bytes = new Uint8Array(ab);
               if (this.aborted || this.signal?.aborted) {
                 throw new DOMException('Aborted', 'AbortError');
               }
-              continue;
+              this.cacheBucket(bucketIdx, bytes);
+              if (typeof this.onChunkLoaded === 'function') {
+                this.onChunkLoaded({ bucketIdx, start, end, byteLength: bytes.byteLength });
+              }
+              return bytes;
+            } catch (err) {
+              if (attempt < this.maxTransientRetries && this.isTransientRetryable(err)) {
+                attempt += 1;
+                await new Promise((r) => setTimeout(r, this.retryDelayMs));
+                if (this.aborted || this.signal?.aborted) {
+                  throw new DOMException('Aborted', 'AbortError');
+                }
+                continue;
+              }
+              throw err;
             }
-            throw err;
           }
+        } finally {
+          this.releaseSlot();
         }
       })().finally(() => {
         this.inFlight.delete(bucketIdx);
@@ -334,47 +420,88 @@
 
     /**
      * Handle PDF.js requestDataRange(begin, end) where `end` is exclusive [begin, end).
+     * Awaits all overlapping 128 KB buckets, assembles a freshly allocated contiguous
+     * Uint8Array (safe for Transferable posting), and invokes deliverRange(begin, assembled) once.
      */
-    requestRange(begin, end, deliverRange) {
-      if (this.aborted || !Number.isFinite(this.fileSize) || this.fileSize <= 0) {
-        return Promise.resolve([]);
+    async requestRange(begin, end, deliverRange) {
+      if (this.aborted || this.signal?.aborted || !Number.isFinite(this.fileSize) || this.fileSize <= 0) {
+        return new Uint8Array(0);
       }
 
       const clampedBegin = Math.max(0, Math.floor(begin));
       const clampedEnd = Math.min(this.fileSize, Math.ceil(end));
       if (clampedEnd <= clampedBegin) {
-        return Promise.resolve([]);
+        return new Uint8Array(0);
       }
 
       const firstBucket = Math.floor(clampedBegin / this.chunkSize);
       const lastBucket = Math.floor((clampedEnd - 1) / this.chunkSize);
-      const tasks = [];
-
+      const bucketIndices = [];
       for (let bucketIdx = firstBucket; bucketIdx <= lastBucket; bucketIdx += 1) {
-        const { start } = this.getBucketBounds(bucketIdx);
-        tasks.push(
-          this.fetchBucket(bucketIdx).then((bytes) => {
-            if (!this.aborted && typeof deliverRange === 'function') {
-              deliverRange(start, bytes);
-            }
-            return { start, bytes };
-          })
-        );
+        bucketIndices.push(bucketIdx);
       }
 
-      return Promise.all(tasks).catch((err) => {
-        if (this.aborted || err?.name === 'AbortError') return [];
+      try {
+        const bucketResults = await Promise.all(bucketIndices.map((idx) => this.fetchBucket(idx)));
+        if (this.aborted || this.signal?.aborted) {
+          return new Uint8Array(0);
+        }
+
+        const totalLen = clampedEnd - clampedBegin;
+        const assembled = new Uint8Array(totalLen);
+
+        for (let i = 0; i < bucketIndices.length; i += 1) {
+          const bucketIdx = bucketIndices[i];
+          const bucketBytes = bucketResults[i];
+          bucketResults[i] = null;
+
+          const bucketStart = bucketIdx * this.chunkSize;
+          const bucketEnd = bucketStart + bucketBytes.byteLength;
+          const copyStart = Math.max(clampedBegin, bucketStart);
+          const copyEnd = Math.min(clampedEnd, bucketEnd);
+          if (copyEnd <= copyStart) continue;
+
+          const slice = bucketBytes.subarray(copyStart - bucketStart, copyEnd - bucketStart);
+          assembled.set(slice, copyStart - clampedBegin);
+        }
+
+        if (this.aborted || this.signal?.aborted) {
+          return new Uint8Array(0);
+        }
+
+        if (typeof deliverRange === 'function') {
+          deliverRange(begin, assembled);
+        }
+        return assembled;
+      } catch (err) {
+        if (this.aborted || this.signal?.aborted || err?.name === 'AbortError') {
+          return new Uint8Array(0);
+        }
+        this.abort();
         if (typeof this.onError === 'function') {
           this.onError(err);
         }
         throw err;
-      });
+      }
     }
   }
 
   function createAlignedChunkRangeTransport(pdfjsLib, opts) {
-    const fetcher = new AlignedBucketFetcher(opts);
-    const transport = new pdfjsLib.PDFDataRangeTransport(opts.fileSize, null);
+    let transport = null;
+    const fetcher = new AlignedBucketFetcher({
+      ...opts,
+      onError: (err) => {
+        if (transport) {
+          try {
+            transport.abort();
+          } catch (_) { }
+        }
+        if (typeof opts?.onError === 'function') {
+          opts.onError(err);
+        }
+      },
+    });
+    transport = new pdfjsLib.PDFDataRangeTransport(opts.fileSize, null);
     transport.requestDataRange = function (begin, end) {
       fetcher.requestRange(begin, end, (offset, chunk) => {
         transport.onDataRange(offset, chunk);
@@ -448,6 +575,7 @@
       this.destroyed = false;
       this.pdfDoc = null;
       this.loadingTask = null;
+      this.transport = null;
       this.fetcher = null;
       this.observer = null;
       this.slots = [];
@@ -488,6 +616,7 @@
             }
           },
         });
+        this.transport = transport;
         this.fetcher = fetcher;
         this.loadingTask = pdfjsLib.getDocument({
           length: fileSize,
@@ -780,6 +909,12 @@
       if (this.observer) {
         this.observer.disconnect();
         this.observer = null;
+      }
+      if (this.transport) {
+        try {
+          this.transport.abort();
+        } catch (_) { }
+        this.transport = null;
       }
       if (this.fetcher) {
         this.fetcher.abort();
@@ -1115,6 +1250,10 @@
       const sizeStr = formatBytes(this.resource.fileSize) || 'Unknown size';
       const isCompleted = Boolean(this.savedProgress?.completed);
       const previewUrl = getSafePreviewUrl(this.resource);
+      const driveViewUrl = getSafeDriveViewUrl(this.resource);
+      const canLocalDownload = FocitStorage?.DownloadManager?.canAssembleInBrowser
+        ? FocitStorage.DownloadManager.canAssembleInBrowser(this.resource)
+        : true;
 
       const card = document.createElement('section');
       card.className = 'reader-slide-card';
@@ -1125,12 +1264,13 @@
           ${escHtml(this.resource.courseCode || 'GENERAL')} · ${escHtml(sizeStr)}
         </p>
         <p class="slide-card-note">
-          PowerPoint &amp; Office binary decks open best in your device's native slide viewer or offline copy.
+          PowerPoint &amp; Office binary decks open best in your device's native slide viewer or Google Drive.
         </p>
         <div class="slide-card-actions">
-          <button type="button" id="btn-slide-download" class="btn-slide-primary">
-            Download ${escHtml(ext)} (${escHtml(sizeStr)})
+          <button type="button" id="btn-slide-download" class="btn-slide-primary"${canLocalDownload ? '' : ' disabled'}>
+            ${canLocalDownload ? `Download ${escHtml(ext)} (${escHtml(sizeStr)})` : 'Exceeds 50 MB — Open in Drive'}
           </button>
+          ${driveViewUrl ? `<a href="${escHtml(driveViewUrl)}" target="_blank" rel="noopener noreferrer" class="btn-slide-secondary">Open in Google Drive</a>` : ''}
           <button type="button" id="btn-slide-mark-done" class="btn-slide-secondary${isCompleted ? ' is-done' : ''}">
             ${isCompleted ? '✓ Marked as Studied' : 'Mark as Studied'}
           </button>
@@ -1198,6 +1338,7 @@
       this.currentResource = null;
       this.lastTrigger = null;
       this.toastTimer = null;
+      this.activeToastBlobUrl = null;
       this.offlineBusy = false;
     }
 
@@ -1205,17 +1346,29 @@
       return Boolean(this.dom.dialog?.open);
     }
 
+    revokeActiveToastBlob() {
+      if (this.activeToastBlobUrl) {
+        FocitStorage?.DownloadManager?.revokeBlobUrl?.(this.activeToastBlobUrl);
+        this.activeToastBlobUrl = null;
+      }
+    }
+
     showInteractiveToast({
       message = '',
       actionLabel = '',
       actionHref = '',
       actionDownload = '',
+      actionTarget = '',
       onAction = null,
       dismissible = false,
       durationMs = 2600,
     } = {}) {
       if (!this.dom.toast) return;
       clearTimeout(this.toastTimer);
+      if (this.activeToastBlobUrl && this.activeToastBlobUrl !== actionHref) {
+        this.revokeActiveToastBlob();
+      }
+      this.activeToastBlobUrl = actionHref && String(actionHref).startsWith('blob:') ? actionHref : null;
       this.dom.toast.innerHTML = '';
 
       const inner = document.createElement('div');
@@ -1236,7 +1389,12 @@
             link.className = 'toast-action-btn';
             link.href = actionHref;
             if (actionDownload) link.download = actionDownload;
-            link.rel = 'noopener';
+            if (actionTarget === '_blank') {
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+            } else {
+              link.rel = 'noopener';
+            }
             link.textContent = actionLabel;
             actions.appendChild(link);
           } else {
@@ -1259,6 +1417,7 @@
           dismissBtn.textContent = '×';
           dismissBtn.addEventListener('click', () => {
             clearTimeout(this.toastTimer);
+            this.revokeActiveToastBlob();
             this.dom.toast?.classList.add('hidden');
           });
           actions.appendChild(dismissBtn);
@@ -1317,7 +1476,20 @@
       this.hideLoadingState();
       if (!this.dom.viewport) return;
 
-      const downloadUrl = getSafeDownloadUrl(this.currentResource);
+      const resource = this.currentResource;
+      const driveViewUrl = getSafeDriveViewUrl(resource);
+      const DownloadManager = FocitStorage?.DownloadManager;
+      const canLocalDownload = DownloadManager?.canAssembleInBrowser
+        ? DownloadManager.canAssembleInBrowser(resource)
+        : Boolean(resource?.fileId);
+      const isDownloading = Boolean(DownloadManager?.isDownloading?.(resource?.fileId));
+      const sizeStr = formatBytes(resource?.fileSize);
+      const localLabel = !canLocalDownload
+        ? 'Exceeds 50 MB — Open in Drive'
+        : isDownloading
+          ? 'Downloading…'
+          : (sizeStr ? `Download to Device (${sizeStr})` : 'Download to Device');
+
       const msg = err?.message || 'Unable to load this document.';
       const retryable = err?.retryable !== false;
 
@@ -1327,7 +1499,8 @@
           <p class="reader-error-msg">${escHtml(msg)}</p>
           <div class="reader-error-actions">
             ${retryable ? '<button type="button" id="btn-reader-retry" class="btn-slide-primary">Retry</button>' : ''}
-            <a href="${escHtml(downloadUrl)}" target="_blank" rel="noopener noreferrer" class="btn-slide-secondary">Download File</a>
+            <button type="button" id="btn-reader-error-download" class="btn-slide-secondary"${(!canLocalDownload || isDownloading) ? ' disabled' : ''}>${escHtml(localLabel)}</button>
+            ${driveViewUrl ? `<a href="${escHtml(driveViewUrl)}" target="_blank" rel="noopener noreferrer" class="btn-slide-ghost">Open in Google Drive</a>` : ''}
           </div>
         </div>
       `;
@@ -1338,6 +1511,12 @@
         retryBtn.disabled = true;
         retryBtn.setAttribute('aria-busy', 'true');
         this.open(this.currentResource, { triggerBtn: this.lastTrigger, skipHistoryPush: true });
+      });
+
+      const downloadBtn = this.dom.viewport.querySelector('#btn-reader-error-download');
+      downloadBtn?.addEventListener('click', () => {
+        if (!this.currentResource || !canLocalDownload) return;
+        this.triggerDownload(this.currentResource, downloadBtn);
       });
     }
 
@@ -1769,6 +1948,7 @@
     VENDOR_PATHS,
     DOC_SANITIZE_CONFIG,
     getSafeDownloadUrl,
+    getSafeDriveViewUrl,
     getSafePreviewUrl,
     hardenDocxArticleDom,
     invalidateVendorScript,
