@@ -3983,165 +3983,6 @@
     "uploadedAt": "2026-08-20T08:10:37.000Z"
   },
   {
-    "id": "csc204-lecture-notes-undated-oUiLin",
-    "courseCode": "CSC 204",
-    "aliases": [
-      "CSC204",
-      "CSC 204",
-      "COS204",
-      "COS 204"
-    ],
-    "courseTitle": "Data Structures and Algorithms",
-    "fileName": "Data Structure and Algorithm Handwritten Notes .pdf",
-    "department": "Computer Science",
-    "departments": [
-      "Computer Science"
-    ],
-    "level": 200,
-    "semester": 2,
-    "type": "Lecture Notes",
-    "year": null,
-    "fileId": "1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin",
-    "fileSize": 17774479,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin",
-    "driveViewUrl": "https://drive.google.com/file/d/1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin/view",
-    "isPublic": true,
-    "tags": [
-      "data",
-      "structures",
-      "and",
-      "algorithms",
-      "csc204",
-      "csc 204",
-      "cos204",
-      "cos 204",
-      "computer science",
-      "lecture notes",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-08-20T08:10:46.000Z"
-  },
-  {
-    "id": "csc204-resource-undated-CR9BjI",
-    "courseCode": "CSC 204",
-    "aliases": [
-      "CSC204",
-      "CSC 204",
-      "COS204",
-      "COS 204"
-    ],
-    "courseTitle": "Data Structures and Algorithms",
-    "fileName": "Data Structure Interview Questions & Answer .pdf",
-    "department": "Computer Science",
-    "departments": [
-      "Computer Science"
-    ],
-    "level": 200,
-    "semester": 2,
-    "type": "Resource",
-    "year": null,
-    "fileId": "1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI",
-    "fileSize": 4308547,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI",
-    "driveViewUrl": "https://drive.google.com/file/d/1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI/view",
-    "isPublic": true,
-    "tags": [
-      "data",
-      "structures",
-      "and",
-      "algorithms",
-      "csc204",
-      "csc 204",
-      "cos204",
-      "cos 204",
-      "computer science",
-      "resource",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-08-20T08:10:39.000Z"
-  },
-  {
-    "id": "csc204-lecture-notes-undated-Xmlfa_",
-    "courseCode": "CSC 204",
-    "aliases": [
-      "CSC204",
-      "CSC 204",
-      "COS204",
-      "COS 204"
-    ],
-    "courseTitle": "Data Structures and Algorithms",
-    "fileName": "Data structures and Algorithms Handwritten Notes.pdf",
-    "department": "Computer Science",
-    "departments": [
-      "Computer Science"
-    ],
-    "level": 200,
-    "semester": 2,
-    "type": "Lecture Notes",
-    "year": null,
-    "fileId": "1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_",
-    "fileSize": 4063441,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_",
-    "driveViewUrl": "https://drive.google.com/file/d/1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_/view",
-    "isPublic": true,
-    "tags": [
-      "data",
-      "structures",
-      "and",
-      "algorithms",
-      "csc204",
-      "csc 204",
-      "cos204",
-      "cos 204",
-      "computer science",
-      "lecture notes",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-08-20T08:10:40.000Z"
-  },
-  {
-    "id": "general-resource-undated-uuzoBM",
-    "courseCode": "GENERAL",
-    "aliases": [],
-    "courseTitle": "null 1",
-    "fileName": "null-1.pdf",
-    "department": "Computer Science",
-    "departments": [
-      "Computer Science"
-    ],
-    "level": 200,
-    "semester": 2,
-    "type": "Resource",
-    "year": null,
-    "fileId": "1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
-    "fileSize": 832518,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
-    "driveViewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/view",
-    "isPublic": true,
-    "tags": [
-      "computer science",
-      "resource",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-08-20T08:10:38.000Z"
-  },
-  {
     "id": "general-resource-undated-dcUlgL",
     "courseCode": "GENERAL",
     "aliases": [],
@@ -4172,62 +4013,16 @@
     "uploadedAt": "2026-08-20T08:10:38.000Z"
   },
   {
-    "id": "csc301-resource-undated-9sgpkZ",
-    "courseCode": "CSC 301",
-    "aliases": [
-      "CSC301",
-      "CSC 301",
-      "COS301",
-      "COS 301"
-    ],
-    "courseTitle": "Operating Systems",
-    "fileName": "operating System .pdf",
-    "department": "Computer Science",
-    "departments": [
-      "Computer Science"
-    ],
-    "level": 300,
-    "semester": 1,
-    "type": "Resource",
-    "year": null,
-    "fileId": "1-nVN3VsgOKyt3aDi7HNBUv7Tzo9sgpkZ",
-    "fileSize": 39710908,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1-nVN3VsgOKyt3aDi7HNBUv7Tzo9sgpkZ/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1-nVN3VsgOKyt3aDi7HNBUv7Tzo9sgpkZ",
-    "driveViewUrl": "https://drive.google.com/file/d/1-nVN3VsgOKyt3aDi7HNBUv7Tzo9sgpkZ/view",
-    "isPublic": true,
-    "tags": [
-      "operating",
-      "systems",
-      "csc301",
-      "csc 301",
-      "cos301",
-      "cos 301",
-      "computer science",
-      "resource",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-08-20T08:10:44.000Z"
-  },
-  {
-    "id": "csc402-resource-undated-EaLstq",
-    "courseCode": "CSC 402",
-    "aliases": [
-      "CSC402",
-      "CSC 402",
-      "COS402",
-      "COS 402"
-    ],
-    "courseTitle": "Compiler Construction",
+    "id": "general-resource-undated-EaLstq",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Unit 1 Introducing to compiling new",
     "fileName": "Unit 1 Introducing to compiling new.pdf",
     "department": "Computer Science",
     "departments": [
       "Computer Science"
     ],
-    "level": 400,
+    "level": 200,
     "semester": 2,
     "type": "Resource",
     "year": null,
@@ -4240,12 +4035,126 @@
     "driveViewUrl": "https://drive.google.com/file/d/18NxYsr-BBFZgDUmQThKNG86Z7uEaLstq/view",
     "isPublic": true,
     "tags": [
-      "compiler",
-      "construction",
-      "csc402",
-      "csc 402",
-      "cos402",
-      "cos 402",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-08-20T08:10:38.000Z"
+  },
+  {
+    "id": "general-lecture-notes-undated-oUiLin",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Data Structure and Algorithm Handwritten Notes",
+    "fileName": "Data Structure and Algorithm Handwritten Notes .pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin",
+    "fileSize": 17774479,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin",
+    "driveViewUrl": "https://drive.google.com/file/d/1FKnTi-P1ulgjWH5aiNtLHI59ESoUiLin/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-08-20T08:10:46.000Z"
+  },
+  {
+    "id": "general-resource-undated-CR9BjI",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Data Structure Interview Questions & Answer",
+    "fileName": "Data Structure Interview Questions & Answer .pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI",
+    "fileSize": 4308547,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI",
+    "driveViewUrl": "https://drive.google.com/file/d/1E-GHCPyIGFVfEp8ZC9MrSm_r7LCR9BjI/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-08-20T08:10:39.000Z"
+  },
+  {
+    "id": "general-lecture-notes-undated-Xmlfa_",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Data structures and Algorithms Handwritten Notes",
+    "fileName": "Data structures and Algorithms Handwritten Notes.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_",
+    "fileSize": 4063441,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_",
+    "driveViewUrl": "https://drive.google.com/file/d/1ZVT4Z-BUAg2Wyo-MNHi_9UXi0qXmlfa_/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-08-20T08:10:40.000Z"
+  },
+  {
+    "id": "general-resource-undated-uuzoBM",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "null 1",
+    "fileName": "null-1.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
+    "fileSize": 832518,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
+    "driveViewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/view",
+    "isPublic": true,
+    "tags": [
       "computer science",
       "resource",
       "pdf"
