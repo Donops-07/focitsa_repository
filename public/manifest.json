@@ -1372,6 +1372,41 @@
     "uploadedAt": "2026-11-25T12:11:02.204Z"
   },
   {
+    "id": "sta111-lecture-notes-undated-miHQpY",
+    "courseCode": "STA 111",
+    "aliases": [
+      "STA111",
+      "STA 111"
+    ],
+    "courseTitle": "STA 111 Lecture Note 1",
+    "fileName": "STA 111 Lecture Note 1.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "ALL"
+    ],
+    "level": 100,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1YCsBENRjiCSfqD86SoM9SwCl7HmiHQpY",
+    "fileSize": 475246,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1YCsBENRjiCSfqD86SoM9SwCl7HmiHQpY/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1YCsBENRjiCSfqD86SoM9SwCl7HmiHQpY",
+    "driveViewUrl": "https://drive.google.com/file/d/1YCsBENRjiCSfqD86SoM9SwCl7HmiHQpY/view",
+    "isPublic": true,
+    "tags": [
+      "sta111",
+      "sta 111",
+      "computer science",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-09T00:51:59.313Z"
+  },
+  {
     "id": "csc213-resource-undated-G8CWj_",
     "courseCode": "CSC 213",
     "aliases": [
