@@ -4227,5 +4227,44 @@
     ],
     "verified": true,
     "uploadedAt": "2026-08-20T09:04:05.000Z"
+  },
+  {
+    "id": "ins321-resource-undated-MywXD3",
+    "courseCode": "INS 321",
+    "aliases": [
+      "INS321",
+      "INS 321",
+      "IS321",
+      "IS 321"
+    ],
+    "courseTitle": "INS321 SEN313 CSC313",
+    "fileName": "INS321_SEN313_CSC313.pptx",
+    "department": "Information Systems",
+    "departments": [
+      "Information Systems"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3",
+    "fileSize": 260534,
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "fileExt": "PPTX",
+    "previewUrl": "https://drive.google.com/file/d/1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3",
+    "driveViewUrl": "https://drive.google.com/file/d/1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3/view",
+    "isPublic": true,
+    "tags": [
+      "ins321",
+      "ins 321",
+      "is321",
+      "is 321",
+      "information systems",
+      "resource",
+      "pptx"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-08T16:55:15.842Z"
   }
 ]
