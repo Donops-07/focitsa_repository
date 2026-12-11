@@ -1372,6 +1372,112 @@
     "uploadedAt": "2026-11-25T12:11:02.204Z"
   },
   {
+    "id": "gst111-lecture-notes-undated-Oq7Vjq",
+    "courseCode": "GST 111",
+    "aliases": [
+      "GST111",
+      "GST 111"
+    ],
+    "courseTitle": "Slides for GST 111",
+    "fileName": "Slides for GST 111.pptx",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 100,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1LK9pMsgzAqc1aSNajca4i1pNB1Oq7Vjq",
+    "fileSize": 42173,
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "fileExt": "PPTX",
+    "previewUrl": "https://drive.google.com/file/d/1LK9pMsgzAqc1aSNajca4i1pNB1Oq7Vjq/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1LK9pMsgzAqc1aSNajca4i1pNB1Oq7Vjq",
+    "driveViewUrl": "https://drive.google.com/file/d/1LK9pMsgzAqc1aSNajca4i1pNB1Oq7Vjq/view",
+    "isPublic": true,
+    "tags": [
+      "gst111",
+      "gst 111",
+      "all departments",
+      "lecture notes",
+      "pptx"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-11T10:00:17.569Z"
+  },
+  {
+    "id": "cos201-resource-undated-5d7Kr6",
+    "courseCode": "COS 201",
+    "aliases": [
+      "COS201",
+      "COS 201",
+      "CSC201",
+      "CSC 201"
+    ],
+    "courseTitle": "Computer Programming I",
+    "fileName": "COS 201 Intro to Programming Paradigms.pptx",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6",
+    "fileSize": 174932,
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "fileExt": "PPTX",
+    "previewUrl": "https://drive.google.com/file/d/1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6",
+    "driveViewUrl": "https://drive.google.com/file/d/1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6/view",
+    "isPublic": true,
+    "tags": [
+      "computer",
+      "programming",
+      "cos201",
+      "cos 201",
+      "csc201",
+      "csc 201",
+      "all departments",
+      "resource",
+      "pptx"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-11T10:08:07.320Z"
+  },
+  {
+    "id": "general-resource-undated-frVTje",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Document from Opeyemi Ogunshina",
+    "fileName": "Document from Opeyemi Ogunshina",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
+    "fileSize": 81249,
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "fileExt": "PPTX",
+    "previewUrl": "https://drive.google.com/file/d/19bV0jXFYF3rTnoNhNBdT158cy5frVTje/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
+    "driveViewUrl": "https://drive.google.com/file/d/19bV0jXFYF3rTnoNhNBdT158cy5frVTje/view",
+    "isPublic": true,
+    "tags": [
+      "all departments",
+      "resource",
+      "pptx"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-10T15:24:52.558Z"
+  },
+  {
     "id": "sta111-lecture-notes-undated-miHQpY",
     "courseCode": "STA 111",
     "aliases": [
