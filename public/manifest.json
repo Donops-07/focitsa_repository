@@ -4184,6 +4184,47 @@
     "uploadedAt": "2026-08-20T08:10:38.000Z"
   },
   {
+    "id": "csc305-resource-undated-uuzoBM",
+    "courseCode": "CSC 305",
+    "aliases": [
+      "CSC305",
+      "CSC 305",
+      "COS305",
+      "COS 305"
+    ],
+    "courseTitle": "Theory of Computation",
+    "fileName": "CSC 305 - Numerical Analysis ",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
+    "fileSize": 832518,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
+    "driveViewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/view",
+    "isPublic": true,
+    "tags": [
+      "theory",
+      "computation",
+      "csc305",
+      "csc 305",
+      "cos305",
+      "cos 305",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-13T14:19:48.648Z"
+  },
+  {
     "id": "general-lecture-notes-undated-oUiLin",
     "courseCode": "GENERAL",
     "aliases": [],
@@ -4274,11 +4315,11 @@
     "uploadedAt": "2026-08-20T08:10:40.000Z"
   },
   {
-    "id": "general-resource-undated-uuzoBM",
+    "id": "general-resource-undated-qCxKn3",
     "courseCode": "GENERAL",
     "aliases": [],
-    "courseTitle": "null 1",
-    "fileName": "null-1.pdf",
+    "courseTitle": "Document from Opeyemi Ogunshina",
+    "fileName": "Document from Opeyemi Ogunshina.pdf",
     "department": "Computer Science",
     "departments": [
       "Computer Science"
@@ -4287,13 +4328,13 @@
     "semester": 1,
     "type": "Resource",
     "year": null,
-    "fileId": "1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
-    "fileSize": 832518,
+    "fileId": "11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3",
+    "fileSize": 2828397,
     "mimeType": "application/pdf",
     "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1m057mhZP66oYz1IQr0p2CxVXREuuzoBM",
-    "driveViewUrl": "https://drive.google.com/file/d/1m057mhZP66oYz1IQr0p2CxVXREuuzoBM/view",
+    "previewUrl": "https://drive.google.com/file/d/11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3",
+    "driveViewUrl": "https://drive.google.com/file/d/11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3/view",
     "isPublic": true,
     "tags": [
       "computer science",
@@ -4301,7 +4342,7 @@
       "pdf"
     ],
     "verified": true,
-    "uploadedAt": "2026-08-20T08:10:38.000Z"
+    "uploadedAt": "2026-12-13T14:17:46.920Z"
   },
   {
     "id": "general-syllabus-2023-M_aN27",
