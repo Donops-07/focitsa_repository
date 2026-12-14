@@ -1269,7 +1269,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-27T09:26:07.231Z"
+    "uploadedAt": "2026-11-27T09:26:07.231Z",
+    "convertedPdf": {
+      "id": "pdf-1w8Jbji99u09pLj55nKjw9cj0FDVzEcWU",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1w8Jbji99u09pLj55nKjw9cj0FDVzEcWU.pdf",
+      "fileSize": 39393,
+      "sourceModifiedTime": "2026-11-27T09:26:07.231Z"
+    }
   },
   {
     "id": "general-resource-undated-UuF9vq",
@@ -1299,7 +1305,13 @@
       "ppt"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-26T09:33:15.622Z"
+    "uploadedAt": "2026-11-26T09:33:15.622Z",
+    "convertedPdf": {
+      "id": "pdf-1-GnycqpHakdcQiz9YsVXMQ_R7IUuF9vq",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1-GnycqpHakdcQiz9YsVXMQ_R7IUuF9vq.pdf",
+      "fileSize": 2492216,
+      "sourceModifiedTime": "2026-11-26T09:33:15.622Z"
+    }
   },
   {
     "id": "phy101-resource-undated-FrGRSi",
@@ -1334,7 +1346,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-12-01T17:12:20.485Z"
+    "uploadedAt": "2026-12-01T17:12:20.485Z",
+    "convertedPdf": {
+      "id": "pdf-1gnhqjlv5m9yk9_9fwdKrmBzuoyFrGRSi",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1gnhqjlv5m9yk9_9fwdKrmBzuoyFrGRSi.pdf",
+      "fileSize": 511967,
+      "sourceModifiedTime": "2026-12-01T17:12:20.485Z"
+    }
   },
   {
     "id": "phy101-resource-undated-rvn80T",
@@ -1369,7 +1387,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-25T12:11:02.204Z"
+    "uploadedAt": "2026-11-25T12:11:02.204Z",
+    "convertedPdf": {
+      "id": "pdf-1UBKU7Dgj85tqkxdd0sPSsiZOWorvn80T",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1UBKU7Dgj85tqkxdd0sPSsiZOWorvn80T.pdf",
+      "fileSize": 511967,
+      "sourceModifiedTime": "2026-11-25T12:11:02.204Z"
+    }
   },
   {
     "id": "gst111-lecture-notes-undated-Oq7Vjq",
@@ -1404,7 +1428,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-12-11T10:00:17.569Z"
+    "uploadedAt": "2026-12-11T10:00:17.569Z",
+    "convertedPdf": {
+      "id": "pdf-1LK9pMsgzAqc1aSNajca4i1pNB1Oq7Vjq",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1LK9pMsgzAqc1aSNajca4i1pNB1Oq7Vjq.pdf",
+      "fileSize": 82792,
+      "sourceModifiedTime": "2026-12-11T10:00:17.569Z"
+    }
   },
   {
     "id": "cos201-resource-undated-5d7Kr6",
@@ -1445,7 +1475,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-12-11T10:08:07.320Z"
+    "uploadedAt": "2026-12-11T10:08:07.320Z",
+    "convertedPdf": {
+      "id": "pdf-1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6.pdf",
+      "fileSize": 551909,
+      "sourceModifiedTime": "2026-12-11T10:08:07.320Z"
+    }
   },
   {
     "id": "general-resource-undated-frVTje",
@@ -1475,7 +1511,48 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-12-10T15:24:52.558Z"
+    "uploadedAt": "2026-12-10T15:24:52.558Z",
+    "convertedPdf": {
+      "id": "pdf-19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/19bV0jXFYF3rTnoNhNBdT158cy5frVTje.pdf",
+      "fileSize": 240129,
+      "sourceModifiedTime": "2026-12-10T15:24:52.558Z"
+    }
+  },
+  {
+    "id": "mth211-past-question-undated-pla-g9",
+    "courseCode": "MTH 211",
+    "aliases": [
+      "MTH211",
+      "MTH 211"
+    ],
+    "courseTitle": "MTH 211 PAST QUESTIONS",
+    "fileName": "MTH 211 - PAST QUESTIONS ",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 200,
+    "semester": 1,
+    "type": "Past Question",
+    "year": null,
+    "fileId": "1TKCLX8CXrRf2_EjMgngRevXDDypla-g9",
+    "fileSize": 7215035,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1TKCLX8CXrRf2_EjMgngRevXDDypla-g9/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1TKCLX8CXrRf2_EjMgngRevXDDypla-g9",
+    "driveViewUrl": "https://drive.google.com/file/d/1TKCLX8CXrRf2_EjMgngRevXDDypla-g9/view",
+    "isPublic": true,
+    "tags": [
+      "mth211",
+      "mth 211",
+      "all departments",
+      "past question",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-14T08:24:23.845Z"
   },
   {
     "id": "sta111-lecture-notes-undated-miHQpY",
@@ -2068,7 +2145,7 @@
     "uploadedAt": "2026-12-04T09:50:37.216Z"
   },
   {
-    "id": "ift211-resource-undated-97GYL4",
+    "id": "ift211-past-question-undated-97GYL4",
     "courseCode": "IFT 211",
     "aliases": [
       "IFT211",
@@ -2084,7 +2161,7 @@
     ],
     "level": 200,
     "semester": 1,
-    "type": "Resource",
+    "type": "Past Question",
     "year": null,
     "fileId": "1syz47qejhmb2sjV4UC9uc_9Qyl97GYL4",
     "fileSize": 197236,
@@ -2100,7 +2177,7 @@
       "it211",
       "it 211",
       "computer science",
-      "resource",
+      "past question",
       "pdf"
     ],
     "verified": true,
@@ -2146,7 +2223,7 @@
     "uploadedAt": "2026-12-04T09:50:37.616Z"
   },
   {
-    "id": "ift211-resource-undated-uRJEli",
+    "id": "ift211-past-question-undated-uRJEli",
     "courseCode": "IFT 211",
     "aliases": [
       "IFT211",
@@ -2162,7 +2239,7 @@
     ],
     "level": 200,
     "semester": 1,
-    "type": "Resource",
+    "type": "Past Question",
     "year": null,
     "fileId": "1Bkc5Pzahrtt3yoHBe3-J_paQdjuRJEli",
     "fileSize": 141150,
@@ -2178,14 +2255,14 @@
       "it211",
       "it 211",
       "computer science",
-      "resource",
+      "past question",
       "pdf"
     ],
     "verified": true,
     "uploadedAt": "2026-12-04T09:50:32.338Z"
   },
   {
-    "id": "mth211-resource-undated-mxtdnO",
+    "id": "mth211-past-question-undated-mxtdnO",
     "courseCode": "MTH 211",
     "aliases": [
       "MTH211",
@@ -2199,7 +2276,7 @@
     ],
     "level": 200,
     "semester": 1,
-    "type": "Resource",
+    "type": "Past Question",
     "year": null,
     "fileId": "1unOMYjHjzfVMqx8NakieX96Ji-mxtdnO",
     "fileSize": 326953,
@@ -2213,14 +2290,14 @@
       "mth211",
       "mth 211",
       "computer science",
-      "resource",
+      "past question",
       "pdf"
     ],
     "verified": true,
     "uploadedAt": "2026-12-04T09:50:33.044Z"
   },
   {
-    "id": "general-resource-undated-jpsC96",
+    "id": "general-past-question-undated-jpsC96",
     "courseCode": "GENERAL",
     "aliases": [],
     "courseTitle": "Networking MCQ 70 Questions",
@@ -2231,7 +2308,7 @@
     ],
     "level": 200,
     "semester": 1,
-    "type": "Resource",
+    "type": "Past Question",
     "year": null,
     "fileId": "1Q2u1KgrcmE1zj3wLYoeIF906mAjpsC96",
     "fileSize": 122738,
@@ -2243,7 +2320,7 @@
     "isPublic": true,
     "tags": [
       "computer science",
-      "resource",
+      "past question",
       "pdf"
     ],
     "verified": true,
@@ -2329,7 +2406,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-07-22T10:44:05.000Z"
+    "uploadedAt": "2026-07-22T10:44:05.000Z",
+    "convertedPdf": {
+      "id": "pdf-1Nj7alaw7-uxZIOa3ubNJ2WWZ2xu3LICX",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1Nj7alaw7-uxZIOa3ubNJ2WWZ2xu3LICX.pdf",
+      "fileSize": 196474,
+      "sourceModifiedTime": "2026-07-22T10:44:05.000Z"
+    }
   },
   {
     "id": "csc202-lecture-notes-undated-32KPgI",
@@ -3009,7 +3092,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-08-20T08:10:52.000Z"
+    "uploadedAt": "2026-08-20T08:10:52.000Z",
+    "convertedPdf": {
+      "id": "pdf-19kAx0k4hEjqld1-BpUwL1iKm9_lF6gfO",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/19kAx0k4hEjqld1-BpUwL1iKm9_lF6gfO.pdf",
+      "fileSize": 384664,
+      "sourceModifiedTime": "2026-08-20T08:10:52.000Z"
+    }
   },
   {
     "id": "csc204-past-question-undated-BBaeIT",
@@ -3345,7 +3434,13 @@
       "ppt"
     ],
     "verified": true,
-    "uploadedAt": "2026-05-07T06:01:24.000Z"
+    "uploadedAt": "2026-05-07T06:01:24.000Z",
+    "convertedPdf": {
+      "id": "pdf-161ZCHwsCPKqEVZ19FAJxsJ_oIxaFO2PA",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/161ZCHwsCPKqEVZ19FAJxsJ_oIxaFO2PA.pdf",
+      "fileSize": 733647,
+      "sourceModifiedTime": "2026-05-07T06:01:24.000Z"
+    }
   },
   {
     "id": "ift212-past-question-undated-ZVtBAw",
@@ -3689,7 +3784,13 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-04-28T12:12:58.000Z"
+    "uploadedAt": "2026-04-28T12:12:58.000Z",
+    "convertedPdf": {
+      "id": "pdf-1zUqTQQN-b2lhvaRnxu2BnaA3TLAnMPjc",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1zUqTQQN-b2lhvaRnxu2BnaA3TLAnMPjc.pdf",
+      "fileSize": 824790,
+      "sourceModifiedTime": "2026-04-28T12:12:58.000Z"
+    }
   },
   {
     "id": "ift212-resource-undated-HXXlIX",
@@ -4225,6 +4326,45 @@
     "uploadedAt": "2026-12-13T14:19:48.648Z"
   },
   {
+    "id": "csc319-resource-undated-qCxKn3",
+    "courseCode": "CSC 319",
+    "aliases": [
+      "CSC319",
+      "CSC 319",
+      "COS319",
+      "COS 319"
+    ],
+    "courseTitle": "CSC 319 Theory of Computing",
+    "fileName": "CSC 319 - Theory of Computing ",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3",
+    "fileSize": 2828397,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3",
+    "driveViewUrl": "https://drive.google.com/file/d/11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3/view",
+    "isPublic": true,
+    "tags": [
+      "csc319",
+      "csc 319",
+      "cos319",
+      "cos 319",
+      "computer science",
+      "resource",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-13T14:22:54.356Z"
+  },
+  {
     "id": "general-lecture-notes-undated-oUiLin",
     "courseCode": "GENERAL",
     "aliases": [],
@@ -4315,36 +4455,6 @@
     "uploadedAt": "2026-08-20T08:10:40.000Z"
   },
   {
-    "id": "general-resource-undated-qCxKn3",
-    "courseCode": "GENERAL",
-    "aliases": [],
-    "courseTitle": "Document from Opeyemi Ogunshina",
-    "fileName": "Document from Opeyemi Ogunshina.pdf",
-    "department": "Computer Science",
-    "departments": [
-      "Computer Science"
-    ],
-    "level": 300,
-    "semester": 1,
-    "type": "Resource",
-    "year": null,
-    "fileId": "11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3",
-    "fileSize": 2828397,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3",
-    "driveViewUrl": "https://drive.google.com/file/d/11Lvk6p2axxPDhGuYtkDDEhAspWqCxKn3/view",
-    "isPublic": true,
-    "tags": [
-      "computer science",
-      "resource",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-12-13T14:17:46.920Z"
-  },
-  {
     "id": "general-syllabus-2023-M_aN27",
     "courseCode": "GENERAL",
     "aliases": [],
@@ -4412,6 +4522,12 @@
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-12-08T16:55:15.842Z"
+    "uploadedAt": "2026-12-08T16:55:15.842Z",
+    "convertedPdf": {
+      "id": "pdf-1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3.pdf",
+      "fileSize": 703708,
+      "sourceModifiedTime": "2026-12-08T16:55:15.842Z"
+    }
   }
 ]
