@@ -102,7 +102,7 @@ const COURSE_CODE_STRICT_FOLDER = /^([A-Za-z]{2,4})[\s_-]?(\d{3})(?=[^0-9A-Za-z]
 const COURSE_CODE_EXTRACT = /(?:^|[^A-Za-z0-9])([A-Za-z]{2,4})[\s_-]?(\d{3})(?=[^0-9A-Za-z]|$)/i;
 
 const TYPE_PATTERNS = [
-  { pattern: /past[\s_-]?q(uestion)?s?|(?:^|[^A-Za-z0-9])pq(?=[^A-Za-z0-9]|$)/i, type: 'Past Question' },
+  { pattern: /past[\s_-]?q(uestion)?s?|practice[\s_-]?(q(uestion)?s?|mcqs?)|practical|(?:^|[^A-Za-z0-9])(pq|mcq|mcqs|exam|exams|assignment|quiz)(?=[^A-Za-z0-9]|$)/i, type: 'Past Question' },
   { pattern: /note|lecture|slide|handout/i, type: 'Lecture Notes' },
   { pattern: /tutorial|(?:^|[^A-Za-z0-9])tut(?=[^A-Za-z0-9]|$)/i, type: 'Tutorial' },
   { pattern: /syllabus|outline|course.?plan/i, type: 'Syllabus' },
@@ -1044,6 +1044,39 @@ async function main() {
   if (allEntries.length === 0) {
     console.warn('\n⚠  No resources found. Check the folder ID and sharing permissions.');
     process.exit(0);
+  }
+
+  // Carry forward incremental LibreOffice convertedPdf metadata when source file hasn't changed
+  const prevConvertedByFileId = new Map();
+  const existingManifestPath = path.join(__dirname, '..', 'public', 'manifest.json');
+  if (fs.existsSync(existingManifestPath)) {
+    try {
+      const prevManifest = JSON.parse(fs.readFileSync(existingManifestPath, 'utf-8'));
+      if (Array.isArray(prevManifest)) {
+        for (const prev of prevManifest) {
+          if (
+            prev?.fileId &&
+            prev?.convertedPdf?.id &&
+            prev?.convertedPdf?.url &&
+            Number.isSafeInteger(prev?.convertedPdf?.fileSize) &&
+            prev.convertedPdf.fileSize > 0
+          ) {
+            prevConvertedByFileId.set(prev.fileId, prev.convertedPdf);
+          }
+        }
+      }
+    } catch (_) {
+      // Ignore unreadable prior manifest
+    }
+  }
+
+  for (const entry of allEntries) {
+    const ext = String(entry.fileExt || '').toUpperCase();
+    if (ext !== 'PPT' && ext !== 'PPTX') continue;
+    const prevConv = prevConvertedByFileId.get(entry.fileId);
+    if (prevConv && prevConv.sourceModifiedTime && prevConv.sourceModifiedTime === entry.uploadedAt) {
+      entry.convertedPdf = prevConv;
+    }
   }
 
   const verified = allEntries.filter(e => e.verified);

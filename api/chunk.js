@@ -23,19 +23,38 @@ const MAX_REDIRECT_HOPS = 3;
 const SAFE_DRIVE_ID_RE = /^[a-zA-Z0-9_-]{10,64}$/;
 const DIGIT_ONLY_RE = /^\d+$/;
 const SAFE_DRIVE_URL_RE = /^https:\/\/(drive|docs)\.google\.com\//i;
-const SAFE_REDIRECT_HOST_RE = /^([a-z0-9-]+\.)*(google\.com|googleusercontent\.com|googleapis\.com)$/i;
+const SAFE_GITHUB_RELEASE_PDF_RE = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/converted-slides\/[a-zA-Z0-9_-]+\.pdf$/;
+const SAFE_REDIRECT_HOST_RE = /^([a-z0-9-]+\.)*(google\.com|googleusercontent\.com|googleapis\.com|github\.com|githubusercontent\.com)$/i;
 const ALLOWED_CHUNK_QUERY_KEYS = new Set(['id', 'mode', 'start', 'end', 'v']);
 const ALLOWED_FULL_QUERY_KEYS = new Set(['id', 'mode', 'v', 'download']);
 const TOKEN_TTL_FALLBACK_MS = 50 * 60 * 1000;
 
 /** @type {Map<string, object>} */
-const ALLOWED_FILES = new Map(
-  Array.isArray(manifest)
-    ? manifest
-        .filter((item) => item && typeof item.fileId === 'string')
-        .map((item) => [item.fileId, item])
-    : []
-);
+const ALLOWED_FILES = new Map();
+if (Array.isArray(manifest)) {
+  for (const item of manifest) {
+    if (!item || typeof item.fileId !== 'string') continue;
+    ALLOWED_FILES.set(item.fileId, item);
+    if (
+      item.convertedPdf &&
+      typeof item.convertedPdf.id === 'string' &&
+      SAFE_DRIVE_ID_RE.test(item.convertedPdf.id) &&
+      typeof item.convertedPdf.url === 'string' &&
+      SAFE_GITHUB_RELEASE_PDF_RE.test(item.convertedPdf.url) &&
+      Number.isSafeInteger(item.convertedPdf.fileSize) &&
+      item.convertedPdf.fileSize > 0
+    ) {
+      ALLOWED_FILES.set(item.convertedPdf.id, {
+        ...item,
+        fileId: item.convertedPdf.id,
+        fileSize: item.convertedPdf.fileSize,
+        mimeType: 'application/pdf',
+        fileExt: 'PDF',
+        upstreamUrl: item.convertedPdf.url,
+      });
+    }
+  }
+}
 
 let cachedSaToken = { token: null, expiresAt: 0 };
 
@@ -172,6 +191,17 @@ async function getServiceAccountToken() {
 }
 
 async function buildUpstreamRequest(entry, rangeHeader) {
+  if (entry.upstreamUrl) {
+    if (!SAFE_GITHUB_RELEASE_PDF_RE.test(entry.upstreamUrl)) {
+      throw new UnsafeUpstreamUrlError('Invalid GitHub Release PDF URL in manifest.');
+    }
+    const headers = {};
+    if (rangeHeader) {
+      headers.Range = rangeHeader;
+    }
+    return { url: entry.upstreamUrl, headers, isWorkspaceDoc: false };
+  }
+
   const fileId = entry.fileId;
   const mimeType = String(entry.mimeType || '');
   const isWorkspaceDoc = mimeType.startsWith('application/vnd.google-apps.');

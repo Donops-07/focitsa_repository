@@ -4,7 +4,8 @@
   "description": "FOCITSA Faculty Knowledge Base — crawler and build tooling",
   "scripts": {
     "crawl": "node scripts/crawl-drive.js",
-    "crawl:dry": "node scripts/crawl-drive.js --dry-run"
+    "crawl:dry": "node scripts/crawl-drive.js --dry-run",
+    "convert-slides": "node scripts/convert-slides.js"
   },
   "dependencies": {
     "googleapis": "^140.0.0"

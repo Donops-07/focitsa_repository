@@ -14,6 +14,7 @@ on:
     paths:
       - 'scripts/courses.json'
       - 'scripts/crawl-drive.js'
+      - 'scripts/convert-slides.js'
 
 concurrency:
   group: refresh-manifest-${{ github.ref }}
@@ -64,6 +65,17 @@ jobs:
         run: npm run crawl
         env:
           DRIVE_ROOT_FOLDER_ID: 1CjXTm0EW9Z9rGG_f7nfHZva4JIHvp8We
+
+      - name: Install LibreOffice & Linux metric-compatible fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-impress fonts-liberation fonts-crosextra-carlito
+
+      - name: Convert new/updated slides to PDF (GitHub Releases)
+        run: npm run convert-slides
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
 
       - name: Force Commit and Push Manifests
         run: |

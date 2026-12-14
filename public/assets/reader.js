@@ -9,14 +9,18 @@
 (function (root, factory) {
   'use strict';
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(root.FocitStorage || require('./storage.js'));
+    module.exports = factory(
+      root.FocitStorage || require('./storage.js'),
+      root.FocitReaderSearch || require('./reader-search.js')
+    );
   } else {
-    root.FocitReader = factory(root.FocitStorage);
+    root.FocitReader = factory(root.FocitStorage, root.FocitReaderSearch);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (FocitStorage) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (FocitStorage, FocitReaderSearch) {
   'use strict';
 
   const CHUNK_SIZE = 131072; // 128 KB aligned CDN slices
+  const FULL_PDF_FAST_OPEN_BYTES = 1 * 1024 * 1024; // Single-shot fast open <= 1 MB (safe < 8s proxy timeout)
   const MAX_DOCX_BYTES = 5 * 1024 * 1024;
   const MAX_TEXT_BYTES = 2 * 1024 * 1024;
   const VENDOR_LOAD_TIMEOUT_MS = 15000;
@@ -176,6 +180,29 @@
     return '#';
   }
 
+  function getReadableResource(resource) {
+    if (!resource || typeof resource !== 'object') return resource;
+    const ext = String(resource.fileExt || '').toUpperCase();
+    const conv = resource.convertedPdf;
+    if (
+      (ext === 'PPT' || ext === 'PPTX') &&
+      conv &&
+      typeof conv.id === 'string' &&
+      typeof conv.url === 'string' &&
+      Number.isSafeInteger(conv.fileSize) &&
+      conv.fileSize > 0
+    ) {
+      return {
+        ...resource,
+        fileId: conv.id,
+        fileSize: conv.fileSize,
+        mimeType: 'application/pdf',
+        fileExt: 'PDF',
+      };
+    }
+    return resource;
+  }
+
   function sanitizeDocxHtml(rawHtml, purifier = globalThis.DOMPurify) {
     if (!purifier || typeof purifier.sanitize !== 'function') {
       throw new Error('DOMPurify sanitizer is unavailable.');
@@ -256,11 +283,14 @@
       chunkSize = CHUNK_SIZE,
       maxConcurrency = 4,
       maxCachedBuckets = 16,
-      retryDelayMs = 450,
-      maxTransientRetries = 1,
+      retryDelayMs = 700,
+      maxTransientRetries = 3,
+      attemptTimeoutMs = 12000,
       fetchImpl = typeof fetch === 'function' ? (url, opts) => globalThis.fetch(url, opts) : null,
       signal,
+      canDeferError = () => false,
       onError,
+      onRecoverableError,
       onChunkLoaded,
     }) {
       this.fileId = fileId;
@@ -271,14 +301,19 @@
       this.maxCachedBuckets = Math.max(0, Number(maxCachedBuckets) || 0);
       this.retryDelayMs = retryDelayMs;
       this.maxTransientRetries = maxTransientRetries;
+      this.attemptTimeoutMs = Math.max(100, Number(attemptTimeoutMs) || 12000);
       this.fetchImpl = fetchImpl;
       this.signal = signal;
+      this.canDeferError = typeof canDeferError === 'function' ? canDeferError : () => false;
       this.onError = onError;
+      this.onRecoverableError = onRecoverableError;
       this.onChunkLoaded = onChunkLoaded;
       /** @type {Map<number, Promise<Uint8Array>>} */
       this.inFlight = new Map();
       /** @type {Map<number, Uint8Array>} */
       this.bucketCache = new Map();
+      /** @type {Map<number, { begin: number, end: number, deliverRange: Function }>} */
+      this.pendingRetries = new Map();
       this.activeRequests = 0;
       this.waitQueue = [];
       this.aborted = false;
@@ -288,10 +323,28 @@
       this.aborted = true;
       this.inFlight.clear();
       this.bucketCache.clear();
+      this.pendingRetries.clear();
       const pending = this.waitQueue.splice(0);
       for (const waiter of pending) {
         waiter.reject(new DOMException('Aborted', 'AbortError'));
       }
+    }
+
+    hasPendingRetries() {
+      return this.pendingRetries.size > 0;
+    }
+
+    retryPendingRanges() {
+      if (this.aborted || this.signal?.aborted || this.pendingRetries.size === 0) {
+        return Promise.resolve([]);
+      }
+      const stalled = [...this.pendingRetries.values()];
+      this.pendingRetries.clear();
+      return Promise.all(
+        stalled.map((item) =>
+          this.requestRange(item.begin, item.end, item.deliverRange).catch(() => null)
+        )
+      );
     }
 
     acquireSlot() {
@@ -380,8 +433,31 @@
             if (this.aborted || this.signal?.aborted) {
               throw new DOMException('Aborted', 'AbortError');
             }
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+              throw new ReaderHttpError('You are offline.', {
+                status: 0,
+                code: 'OFFLINE',
+                retryable: true,
+              });
+            }
+
+            const attemptController = new AbortController();
+            let timedOut = false;
+            const onSessionAbort = () => attemptController.abort();
+            if (this.signal && typeof this.signal.addEventListener === 'function') {
+              if (this.signal.aborted) {
+                attemptController.abort();
+              } else {
+                this.signal.addEventListener('abort', onSessionAbort, { once: true });
+              }
+            }
+            const timer = setTimeout(() => {
+              timedOut = true;
+              attemptController.abort();
+            }, this.attemptTimeoutMs);
+
             try {
-              const res = await doFetch(url, { signal: this.signal });
+              const res = await doFetch(url, { signal: attemptController.signal });
               if (!res.ok) {
                 throw await parseProxyError(res);
               }
@@ -396,15 +472,34 @@
               }
               return bytes;
             } catch (err) {
-              if (attempt < this.maxTransientRetries && this.isTransientRetryable(err)) {
+              let effectiveErr = err;
+              if (timedOut && !this.aborted && !this.signal?.aborted) {
+                effectiveErr = new ReaderHttpError('Chunk request timed out.', {
+                  status: 504,
+                  code: 'CLIENT_CHUNK_TIMEOUT',
+                  retryable: true,
+                });
+              }
+              if (
+                attempt < this.maxTransientRetries &&
+                effectiveErr?.code !== 'OFFLINE' &&
+                this.isTransientRetryable(effectiveErr)
+              ) {
+                const jitter = Math.floor(Math.random() * 250);
+                const backoff = Math.round(this.retryDelayMs * Math.pow(2, attempt) + jitter);
                 attempt += 1;
-                await new Promise((r) => setTimeout(r, this.retryDelayMs));
+                await new Promise((r) => setTimeout(r, backoff));
                 if (this.aborted || this.signal?.aborted) {
                   throw new DOMException('Aborted', 'AbortError');
                 }
                 continue;
               }
-              throw err;
+              throw effectiveErr;
+            } finally {
+              clearTimeout(timer);
+              if (this.signal && typeof this.signal.removeEventListener === 'function') {
+                this.signal.removeEventListener('abort', onSessionAbort);
+              }
             }
           }
         } finally {
@@ -477,6 +572,15 @@
         if (this.aborted || this.signal?.aborted || err?.name === 'AbortError') {
           return new Uint8Array(0);
         }
+        if (this.canDeferError() && this.isTransientRetryable(err)) {
+          if (typeof deliverRange === 'function') {
+            this.pendingRetries.set(begin, { begin, end, deliverRange });
+          }
+          if (typeof this.onRecoverableError === 'function') {
+            this.onRecoverableError(err, { pendingCount: this.pendingRetries.size });
+          }
+          return new Uint8Array(0);
+        }
         this.abort();
         if (typeof this.onError === 'function') {
           this.onError(err);
@@ -505,7 +609,7 @@
     transport.requestDataRange = function (begin, end) {
       fetcher.requestRange(begin, end, (offset, chunk) => {
         transport.onDataRange(offset, chunk);
-      }).catch(() => {});
+      }).catch(() => { });
     };
     transport.abort = function () {
       fetcher.abort();
@@ -520,7 +624,7 @@
 
   // ── Contract #2: Canvas RenderTask Cancellation & GPU Bitmap Release ────────
 
-  function evictRenderedPage(activeRenderTasks, renderedCanvases, pageNum) {
+  function evictRenderedPage(activeRenderTasks, renderedCanvases, pageNum, renderedTextLayers = null) {
     const task = activeRenderTasks.get(pageNum);
     if (task && typeof task.cancel === 'function') {
       try {
@@ -540,6 +644,18 @@
       }
       renderedCanvases.delete(pageNum);
     }
+
+    if (renderedTextLayers && renderedTextLayers.has(pageNum)) {
+      const layer = renderedTextLayers.get(pageNum);
+      if (layer) {
+        if (typeof layer.remove === 'function') {
+          layer.remove();
+        } else if (layer.parentNode) {
+          layer.parentNode.removeChild(layer);
+        }
+      }
+      renderedTextLayers.delete(pageNum);
+    }
   }
 
   // ── Virtualized PDF Session ─────────────────────────────────────────────────
@@ -557,8 +673,13 @@
       onPageChange,
       onProgress,
       onError,
+      onRecoverableError,
       onToast,
     }) {
+      const netProfile = FocitStorage?.getNetworkProfile
+        ? FocitStorage.getNetworkProfile()
+        : { pdfConcurrency: 4, pdfPrefetchRadius: 1, pdfMaxDpr: 2, isConstrained: false };
+
       this.resource = resource;
       this.viewportEl = viewportEl;
       this.offlineRecord = offlineRecord;
@@ -570,23 +691,173 @@
       this.onPageChange = onPageChange;
       this.onProgress = onProgress;
       this.onError = onError;
+      this.onRecoverableError = onRecoverableError;
       this.onToast = onToast;
 
       this.destroyed = false;
+      this.isReady = false;
+      this.pdfConcurrency = netProfile.pdfConcurrency;
+      this.prefetchRadius = netProfile.pdfPrefetchRadius;
+      this.maxDpr = netProfile.pdfMaxDpr;
+      this.loadedBytes = 0;
+      this.loadedChunks = 0;
+      this.onlineHandler = null;
+      this.resizeHandler = null;
+      this.resizeTimer = null;
       this.pdfDoc = null;
       this.loadingTask = null;
       this.transport = null;
       this.fetcher = null;
       this.observer = null;
+      this.scrollHandler = null;
+      this.scrollRafId = null;
       this.slots = [];
       this.activeRenderTasks = new Map();
       this.renderedCanvases = new Map();
+      this.renderedTextLayers = new Map();
+      this.pageStates = new Map();
       this.desiredWindow = new Set();
-      this.pendingGetPages = new Set();
+      this.renderEpoch = 0;
+      this.reconciling = false;
+      this.reconcilePromise = null;
+      this.scrollLockUntil = 0;
+      this.activeSearchQuery = '';
+      this.activeSearchPage = 0;
+      this.activeSearchOccurrence = -1;
       this.numPages = 0;
       this.currentPage = 1;
       this.pageAspect = 1.4142;
       this.objectUrl = null;
+      this.isFullBufferLoaded = false;
+    }
+
+    isRenderingVisiblePage() {
+      return (
+        this.pageStates.get(this.currentPage) === 'rendering' ||
+        this.activeRenderTasks.has(this.currentPage)
+      );
+    }
+
+    async retryPendingRanges() {
+      if (this.destroyed || this.signal.aborted) return [];
+      const result = this.fetcher ? await this.fetcher.retryPendingRanges() : [];
+      if (this.destroyed || this.signal.aborted) return result;
+      let hasRetryableError = false;
+      for (const pageNum of this.desiredWindow) {
+        if (this.pageStates.get(pageNum) === 'error') {
+          this.pageStates.set(pageNum, 'idle');
+          const slot = this.slots[pageNum - 1];
+          slot?.querySelector('.pdf-slot-error')?.remove();
+          hasRetryableError = true;
+        }
+      }
+      if (hasRetryableError) {
+        this.scheduleRenderReconcile().catch(() => { });
+      }
+      return result;
+    }
+
+    async loadFullPdfBuffer(fileSizeHint = 0) {
+      const url = `/api/chunk?id=${encodeURIComponent(this.resource.fileId)}&mode=full&v=${encodeURIComponent(this.versionTag)}`;
+      const res = await fetch(url, { signal: this.signal });
+      if (!res.ok) throw await parseProxyError(res);
+
+      const total = Number(res.headers?.get?.('content-length')) || (Number.isFinite(fileSizeHint) ? fileSizeHint : 0);
+      if (!res.body || typeof res.body.getReader !== 'function') {
+        const ab = await res.arrayBuffer();
+        if (ab.byteLength > FULL_PDF_FAST_OPEN_BYTES) {
+          throw new ReaderHttpError('Document exceeds 1 MB fast-open limit.', { status: 413, code: 'FULL_MODE_SIZE_EXCEEDED', retryable: false });
+        }
+        this.onProgress?.({
+          stage: 'download',
+          loaded: ab.byteLength,
+          total: total || ab.byteLength,
+          percent: 90,
+        });
+        return ab;
+      }
+
+      const reader = res.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+          loaded += value.byteLength;
+          if (loaded > FULL_PDF_FAST_OPEN_BYTES) {
+            await reader.cancel().catch(() => { });
+            throw new ReaderHttpError('Document exceeds 1 MB fast-open limit.', { status: 413, code: 'FULL_MODE_SIZE_EXCEEDED', retryable: false });
+          }
+          chunks.push(value);
+          const pct = total > 0 ? Math.min(92, Math.round((loaded / total) * 92)) : null;
+          this.onProgress?.({
+            stage: 'download',
+            loaded,
+            total: total || loaded,
+            percent: pct,
+          });
+        }
+      } finally {
+        try { reader.releaseLock(); } catch (_) { }
+      }
+
+      const out = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return out.buffer;
+    }
+
+    initChunkedPdfLoadingTask(pdfjsLib, fileSize) {
+      let fatalNotified = false;
+      const { transport, fetcher } = createAlignedChunkRangeTransport(pdfjsLib, {
+        fileId: this.resource.fileId,
+        fileSize,
+        versionTag: this.versionTag,
+        maxConcurrency: this.pdfConcurrency,
+        signal: this.signal,
+        canDeferError: () => this.isReady,
+        onChunkLoaded: ({ byteLength }) => {
+          this.loadedBytes += byteLength;
+          this.loadedChunks += 1;
+          if (!this.isReady && !this.destroyed) {
+            this.onProgress?.({
+              stage: 'index',
+              loaded: this.loadedBytes,
+              total: fileSize,
+              percent: null,
+              chunks: this.loadedChunks,
+            });
+          }
+        },
+        onRecoverableError: (err) => {
+          if (!this.destroyed) {
+            this.onRecoverableError?.(err, () => this.retryPendingRanges());
+          }
+        },
+        onError: (err) => {
+          if (!fatalNotified && !this.destroyed) {
+            fatalNotified = true;
+            const cb = this.onError;
+            this.destroy();
+            cb?.(err);
+          }
+        },
+      });
+      this.transport = transport;
+      this.fetcher = fetcher;
+      this.loadingTask = pdfjsLib.getDocument({
+        length: fileSize,
+        range: transport,
+        rangeChunkSize: CHUNK_SIZE,
+        disableAutoFetch: true,
+        disableStream: true,
+        isEvalSupported: false,
+      });
     }
 
     async start() {
@@ -599,40 +870,44 @@
       if (this.offlineRecord?.blob) {
         const ab = await this.offlineRecord.blob.arrayBuffer();
         if (this.destroyed || this.signal.aborted) return;
+        this.isFullBufferLoaded = true;
         this.loadingTask = pdfjsLib.getDocument({ data: ab, isEvalSupported: false });
-      } else if (!isWorkspaceDoc && Number.isSafeInteger(fileSize) && fileSize > 0) {
-        let fatalNotified = false;
-        const { transport, fetcher } = createAlignedChunkRangeTransport(pdfjsLib, {
-          fileId: this.resource.fileId,
-          fileSize,
-          versionTag: this.versionTag,
-          signal: this.signal,
-          onError: (err) => {
-            if (!fatalNotified && !this.destroyed) {
-              fatalNotified = true;
-              const cb = this.onError;
-              this.destroy();
-              cb?.(err);
-            }
-          },
-        });
-        this.transport = transport;
-        this.fetcher = fetcher;
-        this.loadingTask = pdfjsLib.getDocument({
-          length: fileSize,
-          range: transport,
-          rangeChunkSize: CHUNK_SIZE,
-          disableAutoFetch: true,
-          disableStream: true,
-          isEvalSupported: false,
-        });
+      } else if (!isWorkspaceDoc && Number.isSafeInteger(fileSize) && fileSize > FULL_PDF_FAST_OPEN_BYTES) {
+        this.initChunkedPdfLoadingTask(pdfjsLib, fileSize);
       } else {
-        const url = `/api/chunk?id=${encodeURIComponent(this.resource.fileId)}&mode=full&v=${encodeURIComponent(this.versionTag)}`;
-        const res = await fetch(url, { signal: this.signal });
-        if (!res.ok) throw await parseProxyError(res);
-        const ab = await res.arrayBuffer();
-        if (this.destroyed || this.signal.aborted) return;
-        this.loadingTask = pdfjsLib.getDocument({ data: ab, isEvalSupported: false });
+        try {
+          const ab = await this.loadFullPdfBuffer(fileSize);
+          if (this.destroyed || this.signal.aborted) return;
+          this.isFullBufferLoaded = true;
+          this.loadingTask = pdfjsLib.getDocument({ data: ab, isEvalSupported: false });
+        } catch (err) {
+          const isHardClientError =
+            err?.name === 'AbortError' ||
+            err?.status === 403 ||
+            err?.status === 404 ||
+            err?.status === 409;
+          const canFallbackToChunks =
+            !isHardClientError &&
+            (err?.status === 413 ||
+              err?.status === 502 ||
+              err?.status === 504 ||
+              err?.code === 'UPSTREAM_TIMEOUT' ||
+              err?.retryable !== false);
+          if (
+            canFallbackToChunks &&
+            !isWorkspaceDoc &&
+            Number.isSafeInteger(fileSize) &&
+            fileSize > 0 &&
+            !this.destroyed &&
+            !this.signal.aborted
+          ) {
+            this.isFullBufferLoaded = false;
+            this.onProgress?.({ stage: 'index', loaded: 0, total: fileSize, percent: null, chunks: 0 });
+            this.initChunkedPdfLoadingTask(pdfjsLib, fileSize);
+          } else {
+            throw err;
+          }
+        }
       }
 
       this.pdfDoc = await this.loadingTask.promise;
@@ -644,6 +919,13 @@
         ? Math.max(1, Math.min(this.numPages, Math.round(this.savedProgress.current || 1)))
         : 1;
       this.currentPage = initialPage;
+
+      this.onProgress?.({
+        stage: 'render',
+        title: `Rendering Page ${initialPage}…`,
+        detail: `${this.numPages} ${this.numPages === 1 ? 'page' : 'pages'}`,
+        percent: 95,
+      });
 
       try {
         const samplePage = await this.pdfDoc.getPage(initialPage);
@@ -659,28 +941,69 @@
       this.applyTheme(this.prefs.theme);
 
       if (initialPage > 1) {
+        this.scrollLockUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 450;
         this.scrollToSlot(initialPage, 'auto');
         this.onToast?.(`Resumed at Page ${initialPage} of ${this.numPages}`);
       }
 
       this.attachObserver();
-      await this.renderWindowAround(initialPage);
+      this.desiredWindow = new Set([initialPage]);
+      await this.renderSinglePage(initialPage, this.renderEpoch);
 
       if (this.destroyed || this.signal.aborted) return;
+
+      this.isReady = true;
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        this.onlineHandler = () => {
+          if (this.destroyed) return;
+          const hasStalledChunks = Boolean(this.fetcher?.hasPendingRetries?.());
+          const hasErrorPages = [...this.desiredWindow].some((p) => this.pageStates.get(p) === 'error');
+          if (!hasStalledChunks && !hasErrorPages) return;
+          this.onToast?.('Back online — resuming page…');
+          this.retryPendingRanges().catch(() => { });
+        };
+        window.addEventListener('online', this.onlineHandler);
+
+        this.resizeHandler = () => {
+          if (this.destroyed) return;
+          clearTimeout(this.resizeTimer);
+          this.resizeTimer = setTimeout(() => {
+            this.handleViewportResize();
+          }, 180);
+        };
+        window.addEventListener('resize', this.resizeHandler);
+      }
 
       this.onReady?.({
         kind: 'pdf',
         numPages: this.numPages,
         currentPage: this.currentPage,
         supportsPages: true,
+        supportsSearch: true,
       });
       this.onPageChange?.(this.currentPage, this.numPages);
+
+      // Prefetch adjacent pages strictly in background after Page 1 is visible
+      this.setDesiredWindow(initialPage).catch(() => { });
+    }
+
+    handleViewportResize() {
+      if (this.destroyed || !this.pdfDoc || this.slots.length === 0) return;
+      this.setZoom(this.prefs.zoomMode);
     }
 
     getTargetPageWidth() {
       const containerWidth = Math.max(260, (this.viewportEl.clientWidth || 360) - 24);
-      const baseWidth = Math.min(containerWidth, 860);
-      const zoom = this.prefs.zoomMode === 'fit-width' ? 1 : Number(this.prefs.zoomMode) || 1;
+      const baseWidth = Math.min(containerWidth, 880);
+      if (this.prefs.zoomMode === 'fit-page') {
+        const containerHeight = Math.max(280, (this.viewportEl.clientHeight || 520) - 28);
+        const widthForHeight = Math.floor(containerHeight / Math.max(0.2, this.pageAspect));
+        return Math.max(240, Math.min(containerWidth, widthForHeight));
+      }
+      if (this.prefs.zoomMode === 'fit-width') {
+        return baseWidth;
+      }
+      const zoom = Number(this.prefs.zoomMode) || 1;
       return Math.round(baseWidth * zoom);
     }
 
@@ -692,6 +1015,7 @@
       const width = this.getTargetPageWidth();
       const height = Math.round(width * this.pageAspect);
       this.slots = [];
+      this.pageStates.clear();
 
       const frag = document.createDocumentFragment();
       for (let p = 1; p <= this.numPages; p += 1) {
@@ -706,6 +1030,7 @@
         label.textContent = `Page ${p} / ${this.numPages}`;
         slot.appendChild(label);
 
+        this.pageStates.set(p, 'idle');
         this.slots.push(slot);
         frag.appendChild(slot);
       }
@@ -726,49 +1051,103 @@
     scrollToSlot(pageNum, behavior = 'auto') {
       const slot = this.slots[pageNum - 1];
       if (!slot) return;
+      const vpRect = typeof this.viewportEl.getBoundingClientRect === 'function'
+        ? this.viewportEl.getBoundingClientRect()
+        : null;
+      const slotRect = typeof slot.getBoundingClientRect === 'function'
+        ? slot.getBoundingClientRect()
+        : null;
+      const targetTop = (vpRect && slotRect)
+        ? (slotRect.top - vpRect.top + this.viewportEl.scrollTop - 12)
+        : Math.max(0, slot.offsetTop - 12);
       this.viewportEl.scrollTo({
-        top: Math.max(0, slot.offsetTop - 8),
+        top: Math.max(0, targetTop),
         behavior,
       });
+    }
+
+    detectVisiblePageFromLayout() {
+      if (this.destroyed || this.slots.length === 0) return this.currentPage;
+      if (typeof this.viewportEl.getBoundingClientRect !== 'function') return this.currentPage;
+
+      const vpRect = this.viewportEl.getBoundingClientRect();
+      const anchorY = vpRect.top + vpRect.height * 0.4;
+      let bestPage = this.currentPage;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < this.slots.length; i += 1) {
+        const slot = this.slots[i];
+        if (typeof slot.getBoundingClientRect !== 'function') continue;
+        const r = slot.getBoundingClientRect();
+        if (r.bottom < vpRect.top - 60 || r.top > vpRect.bottom + 60) continue;
+        const dist = (anchorY >= r.top && anchorY <= r.bottom)
+          ? 0
+          : Math.abs(((r.top + r.bottom) / 2) - anchorY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestPage = i + 1;
+        }
+      }
+      return bestPage;
+    }
+
+    syncVisiblePageFromViewport() {
+      if (this.destroyed || this.slots.length === 0) return;
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (now < this.scrollLockUntil) {
+        this.ensureDesiredWindowRendered();
+        return;
+      }
+
+      const detected = this.detectVisiblePageFromLayout();
+      if (detected !== this.currentPage) {
+        this.currentPage = detected;
+        this.onPageChange?.(this.currentPage, this.numPages);
+        this.setDesiredWindow(this.currentPage);
+      } else {
+        this.ensureDesiredWindowRendered();
+      }
+    }
+
+    ensureDesiredWindowRendered() {
+      for (const pageNum of this.desiredWindow) {
+        if (this.pageStates.get(pageNum) === 'idle') {
+          this.scheduleRenderReconcile().catch(() => { });
+          break;
+        }
+      }
     }
 
     attachObserver() {
       if (this.observer) {
         this.observer.disconnect();
       }
+      if (this.scrollHandler && this.viewportEl) {
+        this.viewportEl.removeEventListener('scroll', this.scrollHandler);
+        this.scrollHandler = null;
+      }
+
+      this.scrollHandler = () => {
+        if (this.destroyed || this.scrollRafId !== null) return;
+        const raf = typeof requestAnimationFrame === 'function'
+          ? requestAnimationFrame
+          : (cb) => setTimeout(cb, 16);
+        this.scrollRafId = raf(() => {
+          this.scrollRafId = null;
+          this.syncVisiblePageFromViewport();
+        });
+      };
+      this.viewportEl?.addEventListener('scroll', this.scrollHandler, { passive: true });
+
       if (typeof IntersectionObserver === 'undefined') return;
 
-      const ratios = new Map();
       this.observer = new IntersectionObserver(
-        (entries) => {
-          if (this.destroyed) return;
-          for (const entry of entries) {
-            const p = Number(entry.target.dataset.page);
-            if (entry.isIntersecting) {
-              ratios.set(p, entry.intersectionRatio);
-            } else {
-              ratios.delete(p);
-            }
-          }
-
-          let bestPage = this.currentPage;
-          let bestRatio = -1;
-          for (const [p, ratio] of ratios.entries()) {
-            if (ratio > bestRatio) {
-              bestRatio = ratio;
-              bestPage = p;
-            }
-          }
-
-          if (bestRatio >= 0 && bestPage !== this.currentPage) {
-            this.currentPage = bestPage;
-            this.onPageChange?.(this.currentPage, this.numPages);
-            this.renderWindowAround(this.currentPage).catch(() => {});
-          }
+        () => {
+          this.syncVisiblePageFromViewport();
         },
         {
           root: this.viewportEl,
-          threshold: [0.1, 0.35, 0.65],
+          threshold: [0, 0.05, 0.15, 0.35, 0.65, 0.9],
         }
       );
 
@@ -777,46 +1156,200 @@
       }
     }
 
-    async renderWindowAround(centerPage) {
-      if (this.destroyed || !this.pdfDoc) return;
+    setDesiredWindow(centerPage) {
+      if (this.destroyed || !this.pdfDoc) return Promise.resolve();
+      const radius = Math.max(0, Number(this.prefetchRadius) || 0);
       const keepSet = new Set();
-      for (let p = Math.max(1, centerPage - 1); p <= Math.min(this.numPages, centerPage + 1); p += 1) {
+      for (let p = Math.max(1, centerPage - radius); p <= Math.min(this.numPages, centerPage + radius); p += 1) {
         keepSet.add(p);
       }
       this.desiredWindow = keepSet;
 
-      for (const pageNum of [...this.renderedCanvases.keys(), ...this.activeRenderTasks.keys()]) {
+      const evictSet = new Set([
+        ...this.renderedCanvases.keys(),
+        ...this.activeRenderTasks.keys(),
+        ...this.renderedTextLayers.keys(),
+      ]);
+      for (const pageNum of evictSet) {
         if (!keepSet.has(pageNum)) {
-          evictRenderedPage(this.activeRenderTasks, this.renderedCanvases, pageNum);
+          evictRenderedPage(this.activeRenderTasks, this.renderedCanvases, pageNum, this.renderedTextLayers);
+          this.pageStates.set(pageNum, 'idle');
+          this.slots[pageNum - 1]?.querySelector('.pdf-slot-error')?.remove();
         }
       }
 
-      const ordered = [centerPage, centerPage - 1, centerPage + 1].filter(
-        (p, idx, arr) => p >= 1 && p <= this.numPages && arr.indexOf(p) === idx
-      );
+      return this.scheduleRenderReconcile();
+    }
 
-      for (const pageNum of ordered) {
-        if (this.destroyed || !this.desiredWindow.has(pageNum)) return;
-        if (
-          this.renderedCanvases.has(pageNum) ||
-          this.activeRenderTasks.has(pageNum) ||
-          this.pendingGetPages.has(pageNum)
-        ) {
-          continue;
+    getNextIdlePageInWindow() {
+      const center = this.currentPage;
+      const radius = Math.max(0, Number(this.prefetchRadius) || 0);
+      const ordered = [center];
+      for (let offset = 1; offset <= radius + 1; offset += 1) {
+        ordered.push(center - offset, center + offset);
+      }
+      for (const p of ordered) {
+        if (p >= 1 && p <= this.numPages && this.desiredWindow.has(p) && this.pageStates.get(p) === 'idle') {
+          return p;
         }
-        await this.renderSinglePage(pageNum);
+      }
+      for (const p of this.desiredWindow) {
+        if (this.pageStates.get(p) === 'idle') return p;
+      }
+      return null;
+    }
+
+    scheduleRenderReconcile() {
+      if (this.destroyed || !this.pdfDoc) return Promise.resolve();
+      if (this.reconciling && this.reconcilePromise) {
+        return this.reconcilePromise;
+      }
+
+      this.reconciling = true;
+      this.reconcilePromise = (async () => {
+        try {
+          while (!this.destroyed && this.pdfDoc) {
+            const nextPage = this.getNextIdlePageInWindow();
+            if (nextPage === null) break;
+            const epoch = this.renderEpoch;
+            await this.renderSinglePage(nextPage, epoch);
+          }
+        } finally {
+          this.reconciling = false;
+          this.reconcilePromise = null;
+        }
+      })();
+
+      return this.reconcilePromise;
+    }
+
+    renderWindowAround(centerPage) {
+      return this.setDesiredWindow(centerPage);
+    }
+
+    renderSlotError(slot, pageNum, err) {
+      if (!slot) return;
+      slot.querySelector('.pdf-slot-error')?.remove();
+
+      const errBox = document.createElement('div');
+      errBox.className = 'pdf-slot-error';
+      errBox.setAttribute('role', 'alert');
+
+      const msg = document.createElement('p');
+      msg.className = 'pdf-slot-error-msg';
+      msg.textContent = err?.message || `Page ${pageNum} failed to render.`;
+
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-slide-secondary pdf-slot-retry-btn';
+      retryBtn.textContent = `Retry Page ${pageNum}`;
+      retryBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.destroyed || retryBtn.disabled) return;
+        retryBtn.disabled = true;
+        retryBtn.setAttribute('aria-busy', 'true');
+        retryBtn.textContent = 'Retrying…';
+        errBox.remove();
+        this.pageStates.set(pageNum, 'idle');
+        if (this.fetcher?.hasPendingRetries?.()) {
+          this.retryPendingRanges().catch(() => { });
+        }
+        this.scheduleRenderReconcile().catch(() => { });
+      });
+
+      errBox.appendChild(msg);
+      errBox.appendChild(retryBtn);
+      slot.appendChild(errBox);
+    }
+
+    applySearchHighlightToLayer(pageNum, layerEl) {
+      if (!layerEl || !FocitReaderSearch?.highlightPdfTextLayer) return null;
+      const activeOcc = pageNum === this.activeSearchPage ? this.activeSearchOccurrence : -1;
+      return FocitReaderSearch.highlightPdfTextLayer(layerEl, this.activeSearchQuery, activeOcc);
+    }
+
+    setSearchHighlight({ query = '', pageNum = 0, occurrenceInPage = -1 } = {}) {
+      this.activeSearchQuery = String(query || '');
+      this.activeSearchPage = Number(pageNum) || 0;
+      this.activeSearchOccurrence = Number.isFinite(occurrenceInPage) ? occurrenceInPage : -1;
+
+      let activeMark = null;
+      for (const [p, layerEl] of this.renderedTextLayers.entries()) {
+        const res = this.applySearchHighlightToLayer(p, layerEl);
+        if (p === this.activeSearchPage && res?.activeMark) {
+          activeMark = res.activeMark;
+        }
+      }
+
+      if (activeMark && typeof activeMark.scrollIntoView === 'function') {
+        activeMark.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
       }
     }
 
-    async renderSinglePage(pageNum) {
-      if (this.destroyed || !this.pdfDoc || this.pendingGetPages.has(pageNum)) return;
+    async renderTextLayerForPage(page, pageNum, vp, slot, epoch) {
+      const pdfjsLib = globalThis.pdfjsLib;
+      if (!pdfjsLib || typeof pdfjsLib.renderTextLayer !== 'function') return;
+
+      const textLayerDiv = document.createElement('div');
+      textLayerDiv.className = 'pdf-text-layer';
+      textLayerDiv.style.width = `${Math.round(vp.width)}px`;
+      textLayerDiv.style.height = `${Math.round(vp.height)}px`;
+      textLayerDiv.style.setProperty('--scale-factor', String(vp.scale));
+
+      let textTask = null;
+      try {
+        const textContentSource = typeof page.streamTextContent === 'function'
+          ? page.streamTextContent()
+          : await page.getTextContent();
+        if (this.destroyed || epoch !== this.renderEpoch || !this.desiredWindow.has(pageNum)) {
+          return;
+        }
+
+        textTask = pdfjsLib.renderTextLayer({
+          textContentSource,
+          container: textLayerDiv,
+          viewport: vp,
+          textDivs: [],
+        });
+
+        await textTask.promise;
+
+        if (this.destroyed || epoch !== this.renderEpoch || !this.desiredWindow.has(pageNum)) {
+          return;
+        }
+
+        slot.querySelectorAll('.pdf-text-layer').forEach((old) => old.remove());
+        this.renderedTextLayers.set(pageNum, textLayerDiv);
+        slot.appendChild(textLayerDiv);
+
+        if (this.activeSearchQuery) {
+          const res = this.applySearchHighlightToLayer(pageNum, textLayerDiv);
+          if (pageNum === this.activeSearchPage && res?.activeMark && typeof res.activeMark.scrollIntoView === 'function') {
+            res.activeMark.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          }
+        }
+      } catch (_) {
+        try {
+          textTask?.cancel?.();
+        } catch (__) { }
+        textLayerDiv.remove();
+      }
+    }
+
+    async renderSinglePage(pageNum, epoch = this.renderEpoch) {
+      if (this.destroyed || !this.pdfDoc) return;
       const slot = this.slots[pageNum - 1];
       if (!slot) return;
 
-      this.pendingGetPages.add(pageNum);
+      this.pageStates.set(pageNum, 'rendering');
+      slot.querySelector('.pdf-slot-error')?.remove();
+
       try {
         const page = await this.pdfDoc.getPage(pageNum);
-        if (this.destroyed || this.signal.aborted || !this.desiredWindow.has(pageNum)) {
+        if (this.destroyed || this.signal.aborted || epoch !== this.renderEpoch || !this.desiredWindow.has(pageNum)) {
+          if (!this.destroyed && epoch === this.renderEpoch && this.pageStates.get(pageNum) === 'rendering') {
+            this.pageStates.set(pageNum, 'idle');
+          }
           return;
         }
 
@@ -824,7 +1357,8 @@
         const targetCssWidth = this.getTargetPageWidth();
         const scale = targetCssWidth / Math.max(1, baseVp.width);
         const vp = page.getViewport({ scale });
-        const dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
+        const rawDpr = Math.min(globalThis.devicePixelRatio || 1, this.maxDpr || 2);
+        const dpr = Math.min(rawDpr, 2400 / Math.max(1, vp.width));
 
         slot.style.width = `${Math.round(vp.width)}px`;
         slot.style.height = `${Math.round(vp.height)}px`;
@@ -837,7 +1371,11 @@
         canvas.style.height = `${Math.round(vp.height)}px`;
 
         const ctx = canvas.getContext('2d', { alpha: false });
-        if (!ctx) return;
+        if (!ctx) {
+          throw new Error(`Canvas 2D context unavailable for page ${pageNum}.`);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         const renderTask = page.render({
           canvasContext: ctx,
@@ -850,12 +1388,18 @@
 
         if (
           this.destroyed ||
+          epoch !== this.renderEpoch ||
           !this.desiredWindow.has(pageNum) ||
           this.activeRenderTasks.get(pageNum) !== renderTask
         ) {
-          this.activeRenderTasks.delete(pageNum);
+          if (this.activeRenderTasks.get(pageNum) === renderTask) {
+            this.activeRenderTasks.delete(pageNum);
+          }
           canvas.width = 0;
           canvas.height = 0;
+          if (!this.destroyed && epoch === this.renderEpoch && this.pageStates.get(pageNum) === 'rendering') {
+            this.pageStates.set(pageNum, 'idle');
+          }
           return;
         }
 
@@ -867,34 +1411,57 @@
         });
         this.renderedCanvases.set(pageNum, canvas);
         slot.appendChild(canvas);
+        this.pageStates.set(pageNum, 'rendered');
+
+        // Render selectable text layer asynchronously so canvas stays snappy
+        this.renderTextLayerForPage(page, pageNum, vp, slot, epoch).catch(() => { });
       } catch (err) {
-        if (err?.name === 'RenderingCancelledException' || err?.name === 'AbortError' || this.destroyed) {
+        this.activeRenderTasks.delete(pageNum);
+        if (
+          err?.name === 'RenderingCancelledException' ||
+          err?.name === 'AbortError' ||
+          this.destroyed ||
+          epoch !== this.renderEpoch
+        ) {
+          if (!this.destroyed && epoch === this.renderEpoch && this.pageStates.get(pageNum) === 'rendering') {
+            this.pageStates.set(pageNum, 'idle');
+          }
           return;
         }
-        this.activeRenderTasks.delete(pageNum);
-      } finally {
-        this.pendingGetPages.delete(pageNum);
+        this.pageStates.set(pageNum, 'error');
+        this.renderSlotError(slot, pageNum, err);
       }
     }
 
     jumpToPage(pageNum) {
       if (!this.numPages) return;
       const target = Math.max(1, Math.min(this.numPages, Math.round(Number(pageNum) || 1)));
+      this.scrollLockUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 450;
       this.currentPage = target;
       this.scrollToSlot(target, 'auto');
       this.onPageChange?.(this.currentPage, this.numPages);
-      this.renderWindowAround(target).catch(() => {});
+      this.setDesiredWindow(target).catch(() => { });
     }
 
     setZoom(zoomMode) {
       this.prefs.zoomMode = zoomMode;
       const anchorPage = this.currentPage;
-      for (const pageNum of [...this.renderedCanvases.keys(), ...this.activeRenderTasks.keys()]) {
-        evictRenderedPage(this.activeRenderTasks, this.renderedCanvases, pageNum);
+      this.renderEpoch += 1;
+      this.scrollLockUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 450;
+      const toEvict = new Set([
+        ...this.renderedCanvases.keys(),
+        ...this.activeRenderTasks.keys(),
+        ...this.renderedTextLayers.keys(),
+      ]);
+      for (const pageNum of toEvict) {
+        evictRenderedPage(this.activeRenderTasks, this.renderedCanvases, pageNum, this.renderedTextLayers);
+      }
+      for (let p = 1; p <= this.numPages; p += 1) {
+        this.pageStates.set(p, 'idle');
       }
       this.resizeSlots();
       this.scrollToSlot(anchorPage, 'auto');
-      this.renderWindowAround(anchorPage).catch(() => {});
+      this.setDesiredWindow(anchorPage).catch(() => { });
     }
 
     applyTheme(theme) {
@@ -904,8 +1471,28 @@
 
     destroy() {
       this.destroyed = true;
+      this.isReady = false;
+      this.renderEpoch += 1;
       this.desiredWindow.clear();
-      this.pendingGetPages.clear();
+      this.pageStates.clear();
+      if (this.scrollRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(this.scrollRafId);
+        this.scrollRafId = null;
+      }
+      if (this.scrollHandler && this.viewportEl) {
+        this.viewportEl.removeEventListener('scroll', this.scrollHandler);
+        this.scrollHandler = null;
+      }
+      if (this.onlineHandler && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('online', this.onlineHandler);
+        this.onlineHandler = null;
+      }
+      clearTimeout(this.resizeTimer);
+      this.resizeTimer = null;
+      if (this.resizeHandler && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('resize', this.resizeHandler);
+        this.resizeHandler = null;
+      }
       if (this.observer) {
         this.observer.disconnect();
         this.observer = null;
@@ -920,14 +1507,19 @@
         this.fetcher.abort();
         this.fetcher = null;
       }
-      for (const pageNum of [...this.renderedCanvases.keys(), ...this.activeRenderTasks.keys()]) {
-        evictRenderedPage(this.activeRenderTasks, this.renderedCanvases, pageNum);
+      const toEvict = new Set([
+        ...this.renderedCanvases.keys(),
+        ...this.activeRenderTasks.keys(),
+        ...this.renderedTextLayers.keys(),
+      ]);
+      for (const pageNum of toEvict) {
+        evictRenderedPage(this.activeRenderTasks, this.renderedCanvases, pageNum, this.renderedTextLayers);
       }
       if (this.loadingTask && typeof this.loadingTask.destroy === 'function') {
-        this.loadingTask.destroy().catch(() => {});
+        this.loadingTask.destroy().catch(() => { });
       }
       if (this.pdfDoc && typeof this.pdfDoc.destroy === 'function') {
-        this.pdfDoc.destroy().catch(() => {});
+        this.pdfDoc.destroy().catch(() => { });
       }
       if (this.objectUrl) {
         URL.revokeObjectURL(this.objectUrl);
@@ -1018,7 +1610,11 @@
       };
       this.viewportEl.addEventListener('scroll', this.scrollHandler, { passive: true });
 
-      this.onReady?.({ kind: 'docx', supportsTypography: true });
+      this.onReady?.({ kind: 'docx', supportsTypography: true, supportsSearch: true });
+    }
+
+    getSearchRoot() {
+      return this.viewportEl?.querySelector('.reader-prose-doc') || null;
     }
 
     async loadArrayBuffer() {
@@ -1048,7 +1644,7 @@
           if (!value || value.byteLength === 0) continue;
           loaded += value.byteLength;
           if (loaded > MAX_DOCX_BYTES) {
-            await reader.cancel().catch(() => {});
+            await reader.cancel().catch(() => { });
             throw new ReaderHttpError('Document exceeds inline reader limit.', { status: 413, retryable: false });
           }
           chunks.push(value);
@@ -1076,6 +1672,7 @@
       const article = this.viewportEl.querySelector('.reader-prose-doc');
       if (article) {
         article.style.fontSize = `${this.prefs.fontSize}px`;
+        article.style.lineHeight = String(this.prefs.lineHeight || 1.7);
         article.dataset.fontFamily = this.prefs.fontFamily;
       }
     }
@@ -1205,7 +1802,11 @@
       };
       this.viewportEl.addEventListener('scroll', this.scrollHandler, { passive: true });
 
-      this.onReady?.({ kind: 'text', supportsTypography: true });
+      this.onReady?.({ kind: 'text', supportsTypography: true, supportsSearch: true });
+    }
+
+    getSearchRoot() {
+      return this.viewportEl?.querySelector('.reader-code-pre') || null;
     }
 
     applyTypography() {
@@ -1326,9 +1927,9 @@
     constructor(opts = {}) {
       this.dom = opts.dom || {};
       this.getVersionTag = typeof opts.getVersionTag === 'function' ? opts.getVersionTag : () => '1';
-      this.onProgressUpdated = typeof opts.onProgressUpdated === 'function' ? opts.onProgressUpdated : () => {};
-      this.onOfflineUpdated = typeof opts.onOfflineUpdated === 'function' ? opts.onOfflineUpdated : () => {};
-      this.onCloseSyncUrl = typeof opts.onCloseSyncUrl === 'function' ? opts.onCloseSyncUrl : () => {};
+      this.onProgressUpdated = typeof opts.onProgressUpdated === 'function' ? opts.onProgressUpdated : () => { };
+      this.onOfflineUpdated = typeof opts.onOfflineUpdated === 'function' ? opts.onOfflineUpdated : () => { };
+      this.onCloseSyncUrl = typeof opts.onCloseSyncUrl === 'function' ? opts.onCloseSyncUrl : () => { };
       this.onDownloadRequested = typeof opts.onDownloadRequested === 'function' ? opts.onDownloadRequested : null;
 
       this.activeSessionId = 0;
@@ -1338,8 +1939,38 @@
       this.currentResource = null;
       this.lastTrigger = null;
       this.toastTimer = null;
+      this.slowLoadTimer = null;
       this.activeToastBlobUrl = null;
       this.offlineBusy = false;
+      this.isFullscreen = false;
+      this.focusMode = false;
+      this.currentOfflineCached = false;
+      this.capabilities = {};
+      this.pdfSearchEngine = null;
+      this.domSearchEngine = null;
+      this.searchState = this.createEmptySearchState();
+    }
+
+    createEmptySearchState() {
+      return {
+        status: 'idle',
+        query: '',
+        matches: [],
+        activeIndex: -1,
+        scannedCount: 0,
+        totalToScan: 0,
+        isPartialScope: false,
+        canScanFull: false,
+        errorMessage: '',
+      };
+    }
+
+    isFindBarOpen() {
+      return Boolean(this.dom.findBar && !this.dom.findBar.classList.contains('hidden'));
+    }
+
+    isFocusMode() {
+      return this.focusMode;
     }
 
     isOpen() {
@@ -1449,7 +2080,7 @@
       FocitStorage?.DownloadManager?.startDownload({
         resource,
         versionTag: this.getVersionTag(),
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     setLoadingState({ title = 'Loading document…', detail = '', percent = null } = {}) {
@@ -1468,7 +2099,24 @@
       }
     }
 
+    armSlowLoadEscape(resource, delayMs = 8000) {
+      clearTimeout(this.slowLoadTimer);
+      this.slowLoadTimer = null;
+      this.dom.loadingEscape?.classList.add('hidden');
+      const driveViewUrl = getSafeDriveViewUrl(resource);
+      if (!driveViewUrl || !this.dom.loadingEscape || !this.dom.loadingDriveLink) return;
+      this.dom.loadingDriveLink.href = driveViewUrl;
+      this.slowLoadTimer = setTimeout(() => {
+        if (!this.dom.loadingOverlay?.classList.contains('hidden')) {
+          this.dom.loadingEscape?.classList.remove('hidden');
+        }
+      }, delayMs);
+    }
+
     hideLoadingState() {
+      clearTimeout(this.slowLoadTimer);
+      this.slowLoadTimer = null;
+      this.dom.loadingEscape?.classList.add('hidden');
       this.dom.loadingOverlay?.classList.add('hidden');
     }
 
@@ -1521,6 +2169,7 @@
     }
 
     configureControls(capabilities = {}) {
+      this.capabilities = capabilities || {};
       if (this.dom.scrubberBar) {
         this.dom.scrubberBar.classList.toggle('hidden', !capabilities.supportsPages);
       }
@@ -1540,11 +2189,28 @@
       if (!supportsDisplay && this.dom.displayBar) {
         this.dom.displayBar.classList.add('hidden');
       }
+      const supportsSearch = Boolean(capabilities.supportsSearch);
+      if (this.dom.btnSearch) {
+        this.dom.btnSearch.classList.toggle('hidden', !supportsSearch);
+        if (!supportsSearch) {
+          this.dom.btnSearch.setAttribute('aria-expanded', 'false');
+          this.dom.btnSearch.classList.remove('is-active');
+        }
+      }
+      if (!supportsSearch) {
+        this.closeFindBar({ clear: true, restoreFocus: false });
+      }
+      if (this.dom.btnFocus) {
+        this.dom.btnFocus.classList.toggle('hidden', !supportsDisplay);
+      }
+      if (!supportsDisplay && this.focusMode) {
+        this.toggleFocusMode(false);
+      }
     }
 
     async refreshOfflineButtonState() {
       const btn = this.dom.btnSaveOffline;
-      const res = this.currentResource;
+      const res = getReadableResource(this.currentResource);
       if (!btn || !res) return;
 
       const ext = String(res.fileExt || '').toUpperCase();
@@ -1564,7 +2230,7 @@
 
     async toggleSaveOffline() {
       const btn = this.dom.btnSaveOffline;
-      const res = this.currentResource;
+      const res = getReadableResource(this.currentResource);
       if (!btn || !res || this.offlineBusy) return;
 
       if (btn.dataset.cached === '1') {
@@ -1649,14 +2315,19 @@
       }
 
       this.configureControls({});
+      this.toggleFocusMode(false);
+      this.closeFindBar({ clear: true, restoreFocus: false });
       if (this.dom.displayBar) this.dom.displayBar.classList.add('hidden');
       if (this.dom.btnDisplay) this.dom.btnDisplay.setAttribute('aria-expanded', 'false');
-      this.refreshOfflineButtonState().catch(() => {});
+      this.refreshOfflineButtonState().catch(() => { });
 
       const savedProgress = FocitStorage.ProgressStore.get(resource.id);
       this.syncCompletedToggleUI(Boolean(savedProgress?.completed));
 
       const prefs = FocitStorage.ReaderPrefsStore.get();
+      if (this.dom.dialog) {
+        this.dom.dialog.dataset.readerTheme = prefs.theme;
+      }
       if (this.dom.viewport) {
         this.dom.viewport.dataset.readerTheme = prefs.theme;
       }
@@ -1691,22 +2362,55 @@
         percent: null,
       });
 
-      const offlineRecord = await FocitStorage.OfflineBlobCache.get(resource.fileId);
+      const readableResource = getReadableResource(resource);
+      const readableExt = String(readableResource.fileExt || 'PDF').toUpperCase();
+
+      const offlineRecord = await FocitStorage.OfflineBlobCache.get(readableResource.fileId);
       if (sessionId !== this.activeSessionId || this.activeController.signal.aborted) return;
+      this.currentOfflineCached = Boolean(offlineRecord?.blob);
+
+      if (!offlineRecord?.blob) {
+        this.armSlowLoadEscape(resource, 8000);
+      }
 
       const commonArgs = {
-        resource,
+        resource: readableResource,
         viewportEl: this.dom.viewport,
         offlineRecord,
         prefs,
         savedProgress,
         versionTag: this.getVersionTag(),
         signal: this.activeController.signal,
-        onProgress: ({ loaded, total, percent }) => {
+        onProgress: ({ stage, title, detail: customDetail, loaded, total, percent, chunks }) => {
           if (sessionId !== this.activeSessionId) return;
+          if (stage === 'render') {
+            this.setLoadingState({
+              title: title || 'Rendering page…',
+              detail: customDetail || '',
+              percent: percent ?? 95,
+            });
+            return;
+          }
+          if (stage === 'download') {
+            const pctSuffix = percent !== null && percent !== undefined ? ` (${percent}%)` : '';
+            const detail = total
+              ? `${formatBytes(loaded)} / ${formatBytes(total)}${pctSuffix}`
+              : `${formatBytes(loaded)}${pctSuffix}`;
+            this.setLoadingState({
+              title: `Downloading ${ext}…`,
+              detail,
+              percent,
+            });
+            return;
+          }
+          const detail = chunks
+            ? (total
+              ? `Loaded ${formatBytes(loaded)} (${chunks} ${chunks === 1 ? 'slice' : 'slices'}) · ${formatBytes(total)} total`
+              : `Loaded ${formatBytes(loaded)} (${chunks} ${chunks === 1 ? 'slice' : 'slices'})`)
+            : (total ? `${formatBytes(loaded)} / ${formatBytes(total)}` : formatBytes(loaded));
           this.setLoadingState({
-            title: `Loading ${ext}…`,
-            detail: total ? `${formatBytes(loaded)} / ${formatBytes(total)}` : formatBytes(loaded),
+            title: stage === 'index' ? `Reading ${ext} index…` : `Loading ${ext}…`,
+            detail,
             percent,
           });
         },
@@ -1716,7 +2420,7 @@
       };
 
       try {
-        if (ext === 'PDF' || ext === 'GDOC' || ext === 'GSLIDES') {
+        if (readableExt === 'PDF' || readableExt === 'GDOC' || readableExt === 'GSLIDES') {
           this.currentSession = new PdfSession({
             ...commonArgs,
             onReady: (caps) => {
@@ -1746,6 +2450,22 @@
               });
               this.syncCompletedToggleUI(page / Math.max(1, total) >= 0.95);
               this.onProgressUpdated();
+            },
+            onRecoverableError: (err, retryFn) => {
+              if (sessionId !== this.activeSessionId) return;
+              const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+              this.showInteractiveToast({
+                message: isOffline
+                  ? 'You are offline — page paused'
+                  : 'Slow connection — page chunk timed out',
+                actionLabel: 'Retry',
+                onAction: () => {
+                  this.showToast('Retrying page…');
+                  retryFn();
+                },
+                dismissible: true,
+                durationMs: 0,
+              });
             },
             onError: (err) => {
               if (sessionId !== this.activeSessionId) return;
@@ -1862,6 +2582,7 @@
 
     setTheme(theme) {
       const prefs = FocitStorage.ReaderPrefsStore.update({ theme });
+      if (this.dom.dialog) this.dom.dialog.dataset.readerTheme = prefs.theme;
       if (this.dom.viewport) this.dom.viewport.dataset.readerTheme = prefs.theme;
       if (this.currentSession?.applyTheme) this.currentSession.applyTheme(prefs.theme);
       if (this.currentSession?.setPrefs) this.currentSession.setPrefs(prefs);
@@ -1881,9 +2602,287 @@
       return prefs.fontFamily;
     }
 
+    cycleLineHeight() {
+      const steps = [1.5, 1.7, 1.9];
+      const curr = FocitStorage.ReaderPrefsStore.get().lineHeight || 1.7;
+      const idx = steps.findIndex((v) => Math.abs(v - curr) < 0.05);
+      const next = steps[(idx + 1) % steps.length];
+      const prefs = FocitStorage.ReaderPrefsStore.update({ lineHeight: next });
+      if (this.currentSession?.setPrefs) this.currentSession.setPrefs(prefs);
+      return prefs.lineHeight;
+    }
+
     setZoom(zoomMode) {
       const prefs = FocitStorage.ReaderPrefsStore.update({ zoomMode });
       if (this.currentSession?.setZoom) this.currentSession.setZoom(prefs.zoomMode);
+      return prefs.zoomMode;
+    }
+
+    stepZoom(delta) {
+      const steps = [0.75, 0.9, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
+      const curr = FocitStorage.ReaderPrefsStore.get().zoomMode;
+      const numeric = typeof curr === 'number' ? curr : 1.0;
+      let nextIdx = 2;
+      if (delta > 0) {
+        nextIdx = steps.findIndex((s) => s > numeric + 0.01);
+        if (nextIdx === -1) nextIdx = steps.length - 1;
+      } else {
+        for (let i = steps.length - 1; i >= 0; i -= 1) {
+          if (steps[i] < numeric - 0.01) {
+            nextIdx = i;
+            break;
+          }
+          if (i === 0) nextIdx = 0;
+        }
+      }
+      return this.setZoom(steps[nextIdx]);
+    }
+
+    toggleFocusMode(forceState = null) {
+      const next = forceState === null ? !this.focusMode : Boolean(forceState);
+      this.focusMode = next;
+      if (this.dom.dialog) {
+        this.dom.dialog.classList.toggle('is-focus-mode', next);
+      }
+      if (this.dom.btnFocus) {
+        this.dom.btnFocus.classList.toggle('is-active', next);
+        this.dom.btnFocus.setAttribute('aria-pressed', next ? 'true' : 'false');
+      }
+      if (this.dom.exitFocusBtn) {
+        this.dom.exitFocusBtn.classList.toggle('hidden', !next);
+      }
+      if (next && this.dom.displayBar) {
+        this.dom.displayBar.classList.add('hidden');
+        this.dom.btnDisplay?.setAttribute('aria-expanded', 'false');
+      }
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => this.currentSession?.handleViewportResize?.());
+      }
+      return this.focusMode;
+    }
+
+    openFindBar() {
+      if (!this.capabilities?.supportsSearch || !this.dom.findBar) return;
+      if (this.focusMode) {
+        this.toggleFocusMode(false);
+      }
+      this.dom.findBar.classList.remove('hidden');
+      this.dom.btnSearch?.classList.add('is-active');
+      this.dom.btnSearch?.setAttribute('aria-expanded', 'true');
+      this.syncFindBarUI();
+      this.dom.findInput?.focus?.();
+      this.dom.findInput?.select?.();
+    }
+
+    closeFindBar({ clear = true, restoreFocus = true } = {}) {
+      if (this.dom.findBar) {
+        this.dom.findBar.classList.add('hidden');
+      }
+      this.dom.btnSearch?.classList.remove('is-active');
+      this.dom.btnSearch?.setAttribute('aria-expanded', 'false');
+      if (clear) {
+        this.clearSearch();
+        if (this.dom.findInput) {
+          this.dom.findInput.value = '';
+        }
+      }
+      if (restoreFocus && this.dom.btnSearch && !this.dom.btnSearch.classList.contains('hidden')) {
+        this.dom.btnSearch.focus?.();
+      }
+    }
+
+    clearSearch() {
+      this.pdfSearchEngine?.cancel?.();
+      if (this.currentSession instanceof PdfSession) {
+        this.currentSession.setSearchHighlight({ query: '', pageNum: 0, occurrenceInPage: -1 });
+      }
+      if (this.domSearchEngine && this.currentSession?.getSearchRoot) {
+        const root = this.currentSession.getSearchRoot();
+        if (root) this.domSearchEngine.clear(root);
+      }
+      this.searchState = this.createEmptySearchState();
+      this.syncFindBarUI();
+    }
+
+    teardownSearch() {
+      this.pdfSearchEngine?.destroy?.();
+      this.pdfSearchEngine = null;
+      if (this.domSearchEngine && this.currentSession?.getSearchRoot) {
+        const root = this.currentSession.getSearchRoot();
+        if (root) this.domSearchEngine.clear(root);
+      }
+      this.domSearchEngine = null;
+      this.searchState = this.createEmptySearchState();
+      this.syncFindBarUI();
+    }
+
+    cancelSearch() {
+      this.pdfSearchEngine?.cancel?.();
+      if (this.searchState.status === 'scanning') {
+        this.searchState = { ...this.searchState, status: 'done' };
+        this.syncFindBarUI();
+      }
+    }
+
+    runSearch(rawQuery, { fullScan = false } = {}) {
+      const query = FocitReaderSearch?.normalizeQuery
+        ? FocitReaderSearch.normalizeQuery(rawQuery)
+        : String(rawQuery || '').trim();
+
+      if (!query) {
+        this.clearSearch();
+        return;
+      }
+
+      if (this.currentSession instanceof PdfSession && this.currentSession.pdfDoc && FocitReaderSearch?.PdfSearchEngine) {
+        if (!this.pdfSearchEngine || this.pdfSearchEngine.pdfDoc !== this.currentSession.pdfDoc) {
+          this.pdfSearchEngine?.destroy?.();
+          this.pdfSearchEngine = new FocitReaderSearch.PdfSearchEngine({
+            pdfDoc: this.currentSession.pdfDoc,
+            numPages: this.currentSession.numPages,
+            isOfflineCached: Boolean(this.currentOfflineCached || this.currentSession.isFullBufferLoaded),
+            getCurrentPage: () => this.currentSession?.currentPage || 1,
+            isPriorityBusy: () => Boolean(this.currentSession?.isRenderingVisiblePage?.()),
+            onUpdate: (scanState) => {
+              const prevActiveMatch = this.searchState.matches?.[this.searchState.activeIndex];
+              let nextActiveIndex = -1;
+              if (scanState.matches.length > 0) {
+                if (prevActiveMatch) {
+                  nextActiveIndex = scanState.matches.findIndex((m) => m.key === prevActiveMatch.key);
+                }
+                if (nextActiveIndex === -1) {
+                  nextActiveIndex = 0;
+                }
+              }
+
+              const shouldAutoJump = this.searchState.activeIndex === -1 && nextActiveIndex === 0;
+              this.searchState = {
+                ...scanState,
+                activeIndex: nextActiveIndex,
+              };
+
+              if (shouldAutoJump && nextActiveIndex >= 0) {
+                this.goToMatch(0);
+              } else if (nextActiveIndex >= 0 && scanState.matches[nextActiveIndex]) {
+                const activeMatch = scanState.matches[nextActiveIndex];
+                this.currentSession?.setSearchHighlight?.({
+                  query: scanState.query,
+                  pageNum: activeMatch.pageNum,
+                  occurrenceInPage: activeMatch.occurrenceInPage,
+                });
+              } else {
+                this.currentSession?.setSearchHighlight?.({
+                  query: scanState.query,
+                  pageNum: 0,
+                  occurrenceInPage: -1,
+                });
+              }
+              this.syncFindBarUI();
+            },
+          });
+        }
+        this.searchState = { ...this.createEmptySearchState(), query, status: 'scanning', activeIndex: -1 };
+        this.pdfSearchEngine.search(query, { fullScan });
+        return;
+      }
+
+      if (this.currentSession?.getSearchRoot && FocitReaderSearch?.DomTextSearchEngine) {
+        const rootEl = this.currentSession.getSearchRoot();
+        if (!rootEl) return;
+        if (!this.domSearchEngine) {
+          this.domSearchEngine = new FocitReaderSearch.DomTextSearchEngine();
+        }
+        const res = this.domSearchEngine.search(rootEl, query);
+        this.searchState = {
+          ...this.createEmptySearchState(),
+          status: 'done',
+          query: res.query,
+          matches: this.domSearchEngine.matches,
+          activeIndex: res.activeIndex,
+        };
+        this.syncFindBarUI();
+      }
+    }
+
+    goToMatch(index) {
+      const total = this.searchState.matches?.length || 0;
+      if (total === 0) return;
+      const wrapped = ((index % total) + total) % total;
+      this.searchState.activeIndex = wrapped;
+
+      if (this.currentSession instanceof PdfSession) {
+        const match = this.searchState.matches[wrapped];
+        if (!match) return;
+        if (this.currentSession.currentPage !== match.pageNum) {
+          this.currentSession.jumpToPage(match.pageNum);
+        }
+        this.currentSession.setSearchHighlight({
+          query: this.searchState.query,
+          pageNum: match.pageNum,
+          occurrenceInPage: match.occurrenceInPage,
+        });
+      } else if (this.domSearchEngine) {
+        this.domSearchEngine.focusMatch(wrapped);
+      }
+      this.syncFindBarUI();
+    }
+
+    nextMatch() {
+      const total = this.searchState.matches?.length || 0;
+      if (total === 0) return;
+      const next = this.searchState.activeIndex < 0 ? 0 : this.searchState.activeIndex + 1;
+      this.goToMatch(next);
+    }
+
+    prevMatch() {
+      const total = this.searchState.matches?.length || 0;
+      if (total === 0) return;
+      const prev = this.searchState.activeIndex < 0 ? total - 1 : this.searchState.activeIndex - 1;
+      this.goToMatch(prev);
+    }
+
+    syncFindBarUI() {
+      const st = this.searchState || this.createEmptySearchState();
+      const total = st.matches?.length || 0;
+      const hasQuery = Boolean(st.query);
+
+      if (this.dom.findStatus) {
+        let label = '';
+        if (hasQuery) {
+          if (st.status === 'scanning') {
+            const scopeNote = st.isPartialScope ? ' (nearby)' : '';
+            label = total > 0
+              ? `${st.activeIndex + 1} / ${total} · p.${st.scannedCount}/${st.totalToScan}${scopeNote}`
+              : `Scanning ${st.scannedCount}/${st.totalToScan}${scopeNote}…`;
+          } else if (st.status === 'no-text-layer') {
+            label = 'No searchable text (scanned PDF)';
+          } else if (st.status === 'error') {
+            label = total > 0 ? `${st.activeIndex + 1} / ${total} (partial)` : 'Scan interrupted';
+          } else if (total === 0) {
+            label = st.isPartialScope ? '0 nearby matches' : 'No matches';
+          } else {
+            const activeMatch = st.matches[st.activeIndex];
+            const pageTag = activeMatch?.pageNum ? ` · Pg ${activeMatch.pageNum}` : '';
+            label = `${st.activeIndex + 1} / ${total}${pageTag}`;
+          }
+        }
+        this.dom.findStatus.textContent = label;
+      }
+
+      if (this.dom.findPrevBtn) this.dom.findPrevBtn.disabled = total === 0;
+      if (this.dom.findNextBtn) this.dom.findNextBtn.disabled = total === 0;
+      if (this.dom.findCancelBtn) {
+        this.dom.findCancelBtn.classList.toggle('hidden', st.status !== 'scanning');
+      }
+      if (this.dom.findScanFullBtn) {
+        const showFullBtn = Boolean(
+          hasQuery &&
+          st.canScanFull &&
+          st.status !== 'scanning' &&
+          st.status !== 'no-text-layer'
+        );
+        this.dom.findScanFullBtn.classList.toggle('hidden', !showFullBtn);
+      }
     }
 
     jumpToPage(pageNum) {
@@ -1892,7 +2891,43 @@
       }
     }
 
+    syncFullscreenUI() {
+      const active =
+        typeof document !== 'undefined' &&
+        Boolean(this.dom.dialog) &&
+        document.fullscreenElement === this.dom.dialog;
+      this.isFullscreen = active;
+      if (this.dom.btnFullscreen) {
+        this.dom.btnFullscreen.classList.toggle('is-active', active);
+        this.dom.btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+      if (this.dom.fullscreenLabel) {
+        this.dom.fullscreenLabel.textContent = active ? 'Exit Full Screen' : 'Full Screen';
+      }
+      this.currentSession?.handleViewportResize?.();
+    }
+
+    async toggleFullscreen() {
+      const dialog = this.dom.dialog;
+      if (!dialog || typeof document === 'undefined') return;
+      try {
+        if (document.fullscreenElement === dialog) {
+          await document.exitFullscreen?.();
+        } else if (typeof dialog.requestFullscreen === 'function') {
+          await dialog.requestFullscreen();
+        } else {
+          this.dom.dialog.classList.toggle('is-windowed');
+          this.currentSession?.handleViewportResize?.();
+        }
+      } catch (_) {
+        this.dom.dialog.classList.toggle('is-windowed');
+        this.currentSession?.handleViewportResize?.();
+      }
+      this.syncFullscreenUI();
+    }
+
     teardownSession() {
+      this.teardownSearch();
       if (this.activeController) {
         this.activeController.abort();
         this.activeController = null;
@@ -1905,14 +2940,23 @@
         this.currentSession.destroy();
         this.currentSession = null;
       }
+      this.currentOfflineCached = false;
       this.hideLoadingState();
     }
 
     close({ fromPopstate = false } = {}) {
       FocitStorage.ProgressStore.flushPending();
       this.activeSessionId += 1;
+      this.toggleFocusMode(false);
+      this.closeFindBar({ clear: true, restoreFocus: false });
       this.teardownSession();
       this.configureControls({});
+
+      if (typeof document !== 'undefined' && document.fullscreenElement === this.dom.dialog) {
+        document.exitFullscreen?.().catch?.(() => { });
+      }
+      this.dom.dialog?.classList?.remove('is-windowed');
+      this.syncFullscreenUI();
 
       if (this.dom.dialog?.open) {
         this.dom.dialog.close();
@@ -1943,6 +2987,7 @@
 
   return {
     CHUNK_SIZE,
+    FULL_PDF_FAST_OPEN_BYTES,
     MAX_DOCX_BYTES,
     MAX_TEXT_BYTES,
     VENDOR_PATHS,
@@ -1950,6 +2995,7 @@
     getSafeDownloadUrl,
     getSafeDriveViewUrl,
     getSafePreviewUrl,
+    getReadableResource,
     hardenDocxArticleDom,
     invalidateVendorScript,
     loadVendorScript,

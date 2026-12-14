@@ -32,6 +32,13 @@ const TYPE_SORT_ORDER = {
   'Resource': 6,
 };
 
+const COURSE_CATEGORY_SECTIONS = [
+  { id: 'questions', label: 'Past & Practice Questions', badgeClass: 'is-questions', types: new Set(['Past Question', 'Practical', 'Practice']) },
+  { id: 'materials', label: 'Course Materials & Notes', badgeClass: 'is-materials', types: new Set(['Lecture Notes', 'Tutorial', 'Syllabus']) },
+  { id: 'textbooks', label: 'Textbooks', badgeClass: 'is-textbooks', types: new Set(['Textbook']) },
+  { id: 'other', label: 'Other Resources', badgeClass: 'is-other', types: null },
+];
+
 const EXT_CLASS = {
   PDF: 'ext-pdf',
   DOCX: 'ext-docx',
@@ -60,6 +67,7 @@ const state = {
     sem: '',
     type: '',
     year: '',
+    offlineOnly: false,
   },
   query: '',
   pendingDocId: '',
@@ -86,6 +94,9 @@ const dom = {
   btnCopyLink: document.getElementById('btn-copy-link'),
   copyLinkLabel: document.getElementById('copy-link-label'),
 
+  offlineBanner: document.getElementById('offline-banner'),
+  btnBannerOfflineOnly: document.getElementById('btn-banner-offline-only'),
+
   continueSection: document.getElementById('continue-reading-section'),
   continueList: document.getElementById('continue-reading-list'),
 
@@ -96,6 +107,7 @@ const dom = {
   mobileChipBar: document.getElementById('mobile-chip-bar'),
   btnOpenFilterSheet: document.getElementById('btn-open-filter-sheet'),
   mobileFilterBadge: document.getElementById('mobile-filter-badge'),
+  chipOfflineOnly: document.getElementById('chip-offline-only'),
 
   filterBar: document.querySelector('.filter-bar'),
   filterDept: document.getElementById('filter-dept'),
@@ -103,6 +115,7 @@ const dom = {
   filterSem: document.getElementById('filter-sem'),
   filterType: document.getElementById('filter-type'),
   filterYear: document.getElementById('filter-year'),
+  btnFilterOffline: document.getElementById('btn-filter-offline'),
   btnResetFilters: document.getElementById('btn-reset-filters'),
 
   filterSheet: document.getElementById('mobile-filter-sheet'),
@@ -130,22 +143,41 @@ const dom = {
   readerCourseCode: document.getElementById('reader-course-code'),
   readerFileExt: document.getElementById('reader-file-ext'),
   readerTitle: document.getElementById('reader-title'),
+  readerBtnSearch: document.getElementById('reader-btn-search'),
   readerBtnOffline: document.getElementById('reader-btn-offline'),
   readerOfflineLabel: document.getElementById('reader-offline-label'),
   readerBtnDone: document.getElementById('reader-btn-done'),
   readerBtnDisplay: document.getElementById('reader-btn-display'),
+  readerBtnFocus: document.getElementById('reader-btn-focus'),
+  readerBtnFullscreen: document.getElementById('reader-btn-fullscreen'),
+  readerFullscreenLabel: document.getElementById('reader-fullscreen-label'),
   readerBtnDownload: document.getElementById('reader-btn-download'),
+  readerFindBar: document.getElementById('reader-find-bar'),
+  readerFindInput: document.getElementById('reader-find-input'),
+  readerFindStatus: document.getElementById('reader-find-status'),
+  readerFindPrev: document.getElementById('reader-find-prev'),
+  readerFindNext: document.getElementById('reader-find-next'),
+  readerFindScanFull: document.getElementById('reader-find-scan-full'),
+  readerFindCancel: document.getElementById('reader-find-cancel'),
+  readerFindClose: document.getElementById('reader-find-close'),
   readerDisplayBar: document.getElementById('reader-display-bar'),
   readerTypoControls: document.getElementById('reader-typo-controls'),
   readerFontDec: document.getElementById('reader-font-dec'),
   readerFontInc: document.getElementById('reader-font-inc'),
   readerFontFamily: document.getElementById('reader-font-family'),
+  readerLineHeight: document.getElementById('reader-line-height'),
   readerZoomControls: document.getElementById('reader-zoom-controls'),
+  readerZoomOut: document.getElementById('reader-zoom-out'),
+  readerZoomIn: document.getElementById('reader-zoom-in'),
+  readerZoomLabel: document.getElementById('reader-zoom-label'),
   readerViewport: document.getElementById('reader-viewport'),
+  readerExitFocus: document.getElementById('reader-exit-focus'),
   readerLoading: document.getElementById('reader-loading'),
   readerLoadingTitle: document.getElementById('reader-loading-title'),
   readerLoadingDetail: document.getElementById('reader-loading-detail'),
   readerLoadingBar: document.getElementById('reader-loading-bar'),
+  readerLoadingEscape: document.getElementById('reader-loading-escape'),
+  readerLoadingDriveLink: document.getElementById('reader-loading-drive-link'),
   readerLoadingCancel: document.getElementById('reader-loading-cancel'),
   readerToast: document.getElementById('reader-toast'),
   readerScrubberBar: document.getElementById('reader-scrubber-bar'),
@@ -400,7 +432,7 @@ function handleResourceDownload(resource) {
         durationMs: 2800,
       });
     }
-  }).catch(() => {});
+  }).catch(() => { });
 }
 
 function openDownloadMenu(resource, triggerBtn = null) {
@@ -525,8 +557,21 @@ const readerController = new window.FocitReader.DocumentReaderController({
     btnSaveOffline: dom.readerBtnOffline,
     saveOfflineLabel: dom.readerOfflineLabel,
     btnMarkDone: dom.readerBtnDone,
+    btnSearch: dom.readerBtnSearch,
     btnDisplay: dom.readerBtnDisplay,
+    btnFocus: dom.readerBtnFocus,
+    exitFocusBtn: dom.readerExitFocus,
     displayBar: dom.readerDisplayBar,
+    findBar: dom.readerFindBar,
+    findInput: dom.readerFindInput,
+    findStatus: dom.readerFindStatus,
+    findPrevBtn: dom.readerFindPrev,
+    findNextBtn: dom.readerFindNext,
+    findScanFullBtn: dom.readerFindScanFull,
+    findCancelBtn: dom.readerFindCancel,
+    findCloseBtn: dom.readerFindClose,
+    btnFullscreen: dom.readerBtnFullscreen,
+    fullscreenLabel: dom.readerFullscreenLabel,
     btnDownload: dom.readerBtnDownload,
     typoControls: dom.readerTypoControls,
     zoomControls: dom.readerZoomControls,
@@ -535,6 +580,8 @@ const readerController = new window.FocitReader.DocumentReaderController({
     loadingTitle: dom.readerLoadingTitle,
     loadingDetail: dom.readerLoadingDetail,
     loadingBar: dom.readerLoadingBar,
+    loadingEscape: dom.readerLoadingEscape,
+    loadingDriveLink: dom.readerLoadingDriveLink,
     toast: dom.readerToast,
     scrubberBar: dom.readerScrubberBar,
     pageRange: dom.readerPageRange,
@@ -561,7 +608,7 @@ function createWorker() {
   }
 
   try {
-    worker = new Worker('assets/search.worker.js?v=2026.5');
+    worker = new Worker('assets/search.worker.js?v=2026.8');
   } catch (err) {
     console.error('[App] Failed to construct Worker:', err);
     loadManifestDirectly();
@@ -636,7 +683,7 @@ function handleIndexReady(resources) {
   state.hasError = false;
 
   dom.headerTotalBadge.textContent = `${safeResources.length} files`;
-  updateStatus('ready', 'Repository ready');
+  syncOnlineStatusUI();
 
   buildYearOptions();
   syncFilterControlsUI();
@@ -654,7 +701,7 @@ function handleIndexReady(resources) {
       state.offlineFileIds = ids;
       patchProgressAndOfflineUI();
     })
-    .catch(() => {});
+    .catch(() => { });
 
   // Cold-boot ?doc={resourceId} deep-link resolution (Contract #3 + M-2 Android back guard)
   if (state.pendingDocId) {
@@ -711,7 +758,7 @@ function readStateFromUrlOrStorage() {
     state.query = params.get('q') || '';
     state.usingSavedPrefs = false;
   } else {
-    state.filters = { dept: '', level: '', sem: '', type: '', year: '' };
+    state.filters = { dept: '', level: '', sem: '', type: '', year: '', offlineOnly: false };
     state.query = '';
     try {
       const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
@@ -781,6 +828,31 @@ function updateStatus(dotState, text) {
   dom.statusDot.className = `status-dot ${dotState}`;
 }
 
+function syncOnlineStatusUI() {
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  dom.offlineBanner?.classList.toggle('hidden', !isOffline);
+  if (state.indexReady) {
+    updateStatus(isOffline ? 'loading' : 'ready', isOffline ? 'Offline mode · saved files available' : 'Repository ready');
+  }
+}
+
+function syncOfflineFilterButtons() {
+  const count = state.offlineFileIds.size;
+  const label = count > 0 ? `Offline Saved (${count})` : 'Offline Saved';
+  const active = Boolean(state.filters.offlineOnly);
+
+  if (dom.btnFilterOffline) {
+    dom.btnFilterOffline.textContent = label;
+    dom.btnFilterOffline.classList.toggle('is-active', active);
+    dom.btnFilterOffline.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+  if (dom.chipOfflineOnly) {
+    dom.chipOfflineOnly.textContent = label;
+    dom.chipOfflineOnly.classList.toggle('is-active', active);
+    dom.chipOfflineOnly.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+}
+
 function updateSearchDecorators() {
   const hasText = dom.searchInput.value.length > 0;
   dom.searchClear.classList.toggle('hidden', !hasText);
@@ -803,9 +875,12 @@ function syncFilterControlsUI() {
   syncSelectPair(dom.filterType, dom.sheetType, state.filters.type);
   syncSelectPair(dom.filterYear, dom.sheetYear, state.filters.year);
 
-  const activeFilterCount = Object.values(state.filters).filter(Boolean).length;
+  const activeFilterCount =
+    ['dept', 'level', 'sem', 'type', 'year'].filter((k) => Boolean(state.filters[k])).length +
+    (state.filters.offlineOnly ? 1 : 0);
   const anyActive = Boolean(state.query.trim()) || activeFilterCount > 0;
   dom.btnResetFilters.classList.toggle('hidden', !anyActive);
+  syncOfflineFilterButtons();
 
   // Mobile quick chips & filter counter badge
   if (dom.mobileFilterBadge) {
@@ -877,8 +952,16 @@ function matchesDepartment(resource, selectedDept) {
   return SHARED_COURSE_PREFIXES.has(prefix);
 }
 
+function isResourceCachedOffline(resource) {
+  if (!resource) return false;
+  if (state.offlineFileIds.has(resource.fileId)) return true;
+  const convertedId = resource.convertedPdf?.id;
+  return Boolean(convertedId && state.offlineFileIds.has(convertedId));
+}
+
 function applyFilters(resources) {
   return resources.filter((r) => {
+    if (state.filters.offlineOnly && !isResourceCachedOffline(r)) return false;
     if (!matchesDepartment(r, state.filters.dept)) return false;
     if (state.filters.level && Number(r.level) !== Number(state.filters.level)) return false;
     if (state.filters.sem && Number(r.semester) !== Number(state.filters.sem)) return false;
@@ -954,7 +1037,7 @@ function renderContinueReadingShelf() {
     const resource = state.resourceById.get(entry.resourceId);
     const ext = String(resource.fileExt || entry.fileExt || 'PDF').toUpperCase();
     const extClass = EXT_CLASS[ext] || '';
-    const isOffline = state.offlineFileIds.has(resource.fileId);
+    const isOffline = isResourceCachedOffline(resource);
     const displayName = cleanDisplayFileName(resource.fileName, resource.courseTitle);
     const label = entry.completed
       ? 'Completed'
@@ -1079,13 +1162,44 @@ function getGroupProgressStats(items, progressMap) {
   return { readCount, totalCount: items.length };
 }
 
-function applyCourseCategoryVisibility(groupEl, selectedType) {
-  groupEl.querySelectorAll('.resource-row').forEach((row) => {
-    const match = !selectedType || row.dataset.resourceType === selectedType;
-    row.classList.toggle('hidden', !match);
+function partitionCourseItemsByCategory(items) {
+  const buckets = new Map();
+  for (const sec of COURSE_CATEGORY_SECTIONS) {
+    buckets.set(sec.id, []);
+  }
+
+  for (const item of items) {
+    const t = String(item.type || 'Resource');
+    let placed = false;
+    for (const sec of COURSE_CATEGORY_SECTIONS) {
+      if (sec.types && sec.types.has(t)) {
+        buckets.get(sec.id).push(item);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      buckets.get('other').push(item);
+    }
+  }
+
+  return COURSE_CATEGORY_SECTIONS
+    .map((sec) => ({
+      id: sec.id,
+      label: sec.label,
+      badgeClass: sec.badgeClass,
+      items: buckets.get(sec.id) || [],
+    }))
+    .filter((sec) => sec.items.length > 0);
+}
+
+function applyCourseCategoryVisibility(groupEl, selectedSectionId) {
+  groupEl.querySelectorAll('.course-category-section').forEach((secEl) => {
+    const match = !selectedSectionId || secEl.dataset.sectionId === selectedSectionId;
+    secEl.classList.toggle('hidden', !match);
   });
   groupEl.querySelectorAll('.course-type-pill').forEach((pill) => {
-    const active = pill.dataset.courseTab === selectedType;
+    const active = pill.dataset.courseTab === selectedSectionId;
     pill.classList.toggle('is-active', active);
     pill.setAttribute('aria-selected', active ? 'true' : 'false');
   });
@@ -1195,19 +1309,16 @@ function buildCourseGroup(group, isOpen, progressMap) {
   const body = document.createElement('div');
   body.className = 'course-group-body';
 
-  // In-course category pills when group contains >= 2 resource types
-  const typeCounts = new Map();
-  for (const item of group.items) {
-    const t = item.type || 'Resource';
-    typeCounts.set(t, (typeCounts.get(t) || 0) + 1);
-  }
-
+  // Partition course items into separated category sections (Questions, Materials, Textbooks, Other)
+  const sections = partitionCourseItemsByCategory(group.items);
+  const sectionIds = new Set(sections.map((s) => s.id));
   const activeTab = state.courseCategoryTab.get(group.key) || '';
-  if (typeCounts.size >= 2) {
+
+  if (sections.length >= 2) {
     const tabBar = document.createElement('div');
     tabBar.className = 'course-type-pills';
     tabBar.setAttribute('role', 'tablist');
-    tabBar.setAttribute('aria-label', `Filter ${group.courseCode} by resource type`);
+    tabBar.setAttribute('aria-label', `Filter ${group.courseCode} by category`);
 
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
@@ -1218,31 +1329,51 @@ function buildCourseGroup(group, isOpen, progressMap) {
     allBtn.textContent = `All (${group.items.length})`;
     tabBar.appendChild(allBtn);
 
-    const sortedTypes = [...typeCounts.entries()].sort(
-      (a, b) => (TYPE_SORT_ORDER[a[0]] || 99) - (TYPE_SORT_ORDER[b[0]] || 99)
-    );
-    for (const [typeName, count] of sortedTypes) {
+    for (const sec of sections) {
       const pill = document.createElement('button');
       pill.type = 'button';
-      pill.className = `course-type-pill${activeTab === typeName ? ' is-active' : ''}`;
-      pill.dataset.courseTab = typeName;
+      pill.className = `course-type-pill${activeTab === sec.id ? ' is-active' : ''}`;
+      pill.dataset.courseTab = sec.id;
       pill.setAttribute('role', 'tab');
-      pill.setAttribute('aria-selected', activeTab === typeName ? 'true' : 'false');
-      pill.textContent = `${typeName} (${count})`;
+      pill.setAttribute('aria-selected', activeTab === sec.id ? 'true' : 'false');
+      pill.textContent = `${sec.label} (${sec.items.length})`;
       tabBar.appendChild(pill);
     }
 
     body.appendChild(tabBar);
   }
 
-  for (const item of group.items) {
-    body.appendChild(buildResourceRow(item, progressMap[item.id]));
+  for (const sec of sections) {
+    const sectionEl = document.createElement('section');
+    sectionEl.className = 'course-category-section';
+    sectionEl.dataset.sectionId = sec.id;
+    sectionEl.dataset.sectionKey = `${group.key}:${sec.id}`;
+
+    const secHeader = document.createElement('div');
+    secHeader.className = 'course-category-header';
+    secHeader.innerHTML = `
+      <span class="course-category-title-wrap">
+        <span class="course-category-dot ${escHtml(sec.badgeClass)}" aria-hidden="true"></span>
+        <h3 class="course-category-title">${escHtml(sec.label)}</h3>
+      </span>
+      <span class="course-category-count">${sec.items.length} ${sec.items.length === 1 ? 'file' : 'files'}</span>
+    `;
+    sectionEl.appendChild(secHeader);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'course-category-list';
+    for (const item of sec.items) {
+      listEl.appendChild(buildResourceRow(item, progressMap[item.id]));
+    }
+    sectionEl.appendChild(listEl);
+
+    body.appendChild(sectionEl);
   }
 
   details.appendChild(summary);
   details.appendChild(body);
 
-  if (activeTab && typeCounts.has(activeTab)) {
+  if (activeTab && sectionIds.has(activeTab)) {
     applyCourseCategoryVisibility(details, activeTab);
   }
 
@@ -1272,7 +1403,7 @@ function buildResourceRow(r, prog) {
   const fileExt = String(r.fileExt || 'PDF').toUpperCase();
   const extClass = EXT_CLASS[fileExt] || '';
   const displayFileName = cleanDisplayFileName(r.fileName, r.courseTitle || r.courseCode);
-  const isOffline = state.offlineFileIds.has(r.fileId);
+  const isOffline = isResourceCachedOffline(r);
   const isDownloading = Boolean(window.FocitStorage?.DownloadManager?.isDownloading?.(r.fileId));
   const isDone = Boolean(prog?.completed);
   const hasProgress = Boolean(prog && (prog.completed || prog.percent > 0 || (prog.unit === 'page' && prog.current > 1)));
@@ -1353,6 +1484,7 @@ function buildResourceRow(r, prog) {
  */
 function patchProgressAndOfflineUI() {
   renderContinueReadingShelf();
+  syncOfflineFilterButtons();
 
   const progressMap = window.FocitStorage.ProgressStore.getAllMap();
   const DownloadManager = window.FocitStorage?.DownloadManager;
@@ -1369,7 +1501,7 @@ function patchProgressAndOfflineUI() {
     if (!resource) return;
 
     const prog = progressMap[resourceId];
-    const isOffline = state.offlineFileIds.has(resource.fileId);
+    const isOffline = isResourceCachedOffline(resource);
     const isDownloading = Boolean(DownloadManager?.isDownloading?.(resource.fileId));
     const isDone = Boolean(prog?.completed);
     const hasProgress = Boolean(prog && (prog.completed || prog.percent > 0 || (prog.unit === 'page' && prog.current > 1)));
@@ -1439,13 +1571,17 @@ function buildEmptyState() {
 
   const title = trimmedQuery
     ? `No matches for "${escHtml(trimmedQuery)}"`
-    : 'No materials uploaded for this selection yet';
+    : state.filters.offlineOnly && state.offlineFileIds.size === 0
+      ? 'No documents saved for offline reading yet'
+      : 'No materials uploaded for this selection yet';
 
   const subtitle = trimmedQuery
     ? 'Try searching by course code (e.g. CSC 202 or COS 204), filename, or clear active filters.'
-    : contextPieces.length > 0
-      ? `No files are currently indexed under ${escHtml(contextPieces.join(' · '))}. New Drive uploads appear automatically after the daily sync.`
-      : 'No files are currently in the repository.';
+    : state.filters.offlineOnly && state.offlineFileIds.size === 0
+      ? 'Open any document while online and tap Save Offline to read it without an internet connection.'
+      : contextPieces.length > 0
+        ? `No files are currently indexed under ${escHtml(contextPieces.join(' · '))}. New Drive uploads appear automatically after the daily sync.`
+        : 'No files are currently in the repository.';
 
   return `
     <div class="state-panel">
@@ -1474,7 +1610,7 @@ function applyFilterMutation(filterKey, value) {
 }
 
 function clearAllFilters() {
-  state.filters = { dept: '', level: '', sem: '', type: '', year: '' };
+  state.filters = { dept: '', level: '', sem: '', type: '', year: '', offlineOnly: false };
   state.query = '';
   state.usingSavedPrefs = false;
   state.searchResults = null;
@@ -1515,8 +1651,20 @@ function syncDisplayBarUI() {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
+  if (dom.readerZoomLabel) {
+    if (prefs.zoomMode === 'fit-width') {
+      dom.readerZoomLabel.textContent = 'Fit W';
+    } else if (prefs.zoomMode === 'fit-page') {
+      dom.readerZoomLabel.textContent = 'Fit P';
+    } else {
+      dom.readerZoomLabel.textContent = `${Math.round(Number(prefs.zoomMode) * 100)}%`;
+    }
+  }
   if (dom.readerFontFamily) {
     dom.readerFontFamily.textContent = prefs.fontFamily === 'serif' ? 'Sans' : 'Serif';
+  }
+  if (dom.readerLineHeight) {
+    dom.readerLineHeight.textContent = `${Number(prefs.lineHeight || 1.7).toFixed(1)}×`;
   }
 }
 
@@ -1533,6 +1681,14 @@ function wireReaderEvents() {
 
   dom.readerDialog?.addEventListener('cancel', (e) => {
     e.preventDefault();
+    if (readerController.isFindBarOpen()) {
+      readerController.closeFindBar({ clear: true, restoreFocus: true });
+      return;
+    }
+    if (readerController.isFocusMode()) {
+      readerController.toggleFocusMode(false);
+      return;
+    }
     readerController.close();
     syncDialogLockClass();
   });
@@ -1583,10 +1739,88 @@ function wireReaderEvents() {
     setTimeout(() => closeDownloadMenu({ restoreFocus: false }), 0);
   });
 
+  dom.readerBtnSearch?.addEventListener('click', () => {
+    if (readerController.isFindBarOpen()) {
+      readerController.closeFindBar({ clear: true, restoreFocus: false });
+    } else {
+      readerController.openFindBar();
+    }
+  });
+
+  let findDebounceTimer = null;
+  dom.readerFindInput?.addEventListener('input', (e) => {
+    const query = e.target.value;
+    clearTimeout(findDebounceTimer);
+    findDebounceTimer = setTimeout(() => {
+      readerController.runSearch(query);
+    }, 220);
+  });
+
+  dom.readerFindInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.shiftKey) {
+      e.preventDefault();
+      readerController.prevMatch();
+    }
+  });
+
+  dom.readerFindBar?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(findDebounceTimer);
+    const val = dom.readerFindInput?.value || '';
+    if (readerController.searchState?.query === window.FocitReaderSearch?.normalizeQuery?.(val) &&
+      (readerController.searchState?.matches?.length || 0) > 0) {
+      readerController.nextMatch();
+    } else {
+      readerController.runSearch(val);
+    }
+  });
+
+  dom.readerFindPrev?.addEventListener('click', () => readerController.prevMatch());
+  dom.readerFindNext?.addEventListener('click', () => readerController.nextMatch());
+  dom.readerFindScanFull?.addEventListener('click', () => {
+    readerController.runSearch(dom.readerFindInput?.value || '', { fullScan: true });
+  });
+  dom.readerFindCancel?.addEventListener('click', () => readerController.cancelSearch());
+  dom.readerFindClose?.addEventListener('click', () => {
+    clearTimeout(findDebounceTimer);
+    readerController.closeFindBar({ clear: true, restoreFocus: true });
+  });
+
+  dom.readerBtnFocus?.addEventListener('click', () => {
+    readerController.toggleFocusMode();
+  });
+
+  dom.readerExitFocus?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    readerController.toggleFocusMode(false);
+  });
+
+  dom.readerViewport?.addEventListener('click', (e) => {
+    if (!readerController.isOpen()) return;
+    if (e.target.closest('button, a, input, select, .reader-error-card, .reader-slide-card, .pdf-slot-error, .reader-text-subbar')) {
+      return;
+    }
+    const sel = typeof window !== 'undefined' && window.getSelection ? window.getSelection() : null;
+    if (sel && String(sel.toString() || '').trim().length > 0) {
+      return;
+    }
+    if (readerController.capabilities?.supportsPages || readerController.capabilities?.supportsTypography) {
+      readerController.toggleFocusMode();
+    }
+  });
+
   dom.readerBtnDisplay?.addEventListener('click', () => {
     const hidden = dom.readerDisplayBar.classList.toggle('hidden');
     dom.readerBtnDisplay.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     syncDisplayBarUI();
+  });
+
+  dom.readerBtnFullscreen?.addEventListener('click', () => {
+    readerController.toggleFullscreen();
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    readerController.syncFullscreenUI();
   });
 
   dom.readerDisplayBar?.addEventListener('click', (e) => {
@@ -1600,15 +1834,30 @@ function wireReaderEvents() {
     const zoomBtn = e.target.closest('[data-reader-zoom]');
     if (zoomBtn) {
       const val = zoomBtn.dataset.readerZoom;
-      readerController.setZoom(val === 'fit-width' ? 'fit-width' : Number(val));
+      const nextZoom = (val === 'fit-width' || val === 'fit-page') ? val : Number(val);
+      readerController.setZoom(nextZoom);
       syncDisplayBarUI();
     }
+  });
+
+  dom.readerZoomOut?.addEventListener('click', () => {
+    readerController.stepZoom(-1);
+    syncDisplayBarUI();
+  });
+
+  dom.readerZoomIn?.addEventListener('click', () => {
+    readerController.stepZoom(1);
+    syncDisplayBarUI();
   });
 
   dom.readerFontDec?.addEventListener('click', () => readerController.adjustFontSize(-1));
   dom.readerFontInc?.addEventListener('click', () => readerController.adjustFontSize(1));
   dom.readerFontFamily?.addEventListener('click', () => {
     readerController.toggleFontFamily();
+    syncDisplayBarUI();
+  });
+  dom.readerLineHeight?.addEventListener('click', () => {
+    readerController.cycleLineHeight();
     syncDisplayBarUI();
   });
 
@@ -1642,10 +1891,37 @@ function wireReaderEvents() {
 
 // ── Event Wiring ──────────────────────────────────────────────────────────────
 
+function toggleOfflineOnlyFilter(forceValue = null) {
+  const nextVal = forceValue === null ? !state.filters.offlineOnly : Boolean(forceValue);
+  state.filters.offlineOnly = nextVal;
+  state.usingSavedPrefs = false;
+  state.visibleLimit = PAGE_SIZE;
+  syncFilterControlsUI();
+  renderResults();
+}
+
 function init() {
   readStateFromUrlOrStorage();
   syncFilterControlsUI();
+  syncOnlineStatusUI();
   wireReaderEvents();
+
+  window.addEventListener('online', syncOnlineStatusUI);
+  window.addEventListener('offline', syncOnlineStatusUI);
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => { });
+    });
+  }
+
+  dom.btnBannerOfflineOnly?.addEventListener('click', () => {
+    toggleOfflineOnlyFilter(true);
+  });
+
+  dom.btnFilterOffline?.addEventListener('click', () => {
+    toggleOfflineOnlyFilter();
+  });
 
   // Desktop dropdown selects
   dom.filterBar?.addEventListener('change', (e) => {
@@ -1658,6 +1934,11 @@ function init() {
   dom.mobileChipBar?.addEventListener('click', (e) => {
     if (e.target.closest('#btn-open-filter-sheet')) {
       openFilterSheet();
+      return;
+    }
+
+    if (e.target.closest('[data-quick-offline]')) {
+      toggleOfflineOnlyFilter();
       return;
     }
 
@@ -1825,15 +2106,58 @@ function init() {
     }
   });
 
-  // Keyboard shortcut: '/' focuses search
+  // Keyboard shortcuts: Ctrl+F finds inside open reader; '/' focuses global search; F/Arrows/+/- in reader
   document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'f' || e.key === 'F') && readerController.isOpen()) {
+      if (readerController.capabilities?.supportsSearch) {
+        e.preventDefault();
+        readerController.openFindBar();
+      }
+      return;
+    }
+
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (readerController.isOpen()) {
+      if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        readerController.toggleFullscreen();
+        return;
+      }
+      if (readerController.capabilities?.supportsPages) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const curr = Number(dom.readerPageRange?.value || 1);
+          readerController.jumpToPage(Math.max(1, curr - 1));
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          const curr = Number(dom.readerPageRange?.value || 1);
+          const max = Number(dom.readerPageRange?.max || 1);
+          readerController.jumpToPage(Math.min(max, curr + 1));
+          return;
+        }
+        if ((e.key === '+' || e.key === '=') && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          readerController.stepZoom(1);
+          syncDisplayBarUI();
+          return;
+        }
+        if ((e.key === '-' || e.key === '_') && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          readerController.stepZoom(-1);
+          syncDisplayBarUI();
+          return;
+        }
+      }
+    }
+
     const anyDialogOpen = Boolean(document.querySelector('dialog[open]'));
     if (e.key === '/' && !anyDialogOpen && document.activeElement !== dom.searchInput) {
-      const tag = document.activeElement?.tagName;
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-        e.preventDefault();
-        dom.searchInput.focus();
-      }
+      e.preventDefault();
+      dom.searchInput.focus();
     }
   });
 

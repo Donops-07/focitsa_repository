@@ -39,6 +39,25 @@
     return Number.isFinite(ts) ? String(ts) : String(fallback || '1');
   }
 
+  function getNetworkProfile() {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    const online = nav && typeof nav.onLine === 'boolean' ? nav.onLine : true;
+    const conn = nav && (nav.connection || nav.mozConnection || nav.webkitConnection) || null;
+    const saveData = Boolean(conn && conn.saveData);
+    const effectiveType = typeof conn?.effectiveType === 'string' ? conn.effectiveType.toLowerCase() : '';
+    const isConstrained = saveData || effectiveType === 'slow-2g' || effectiveType === '2g' || effectiveType === '3g';
+    return {
+      online,
+      saveData,
+      effectiveType,
+      isConstrained,
+      pdfConcurrency: isConstrained ? 2 : 4,
+      pdfPrefetchRadius: isConstrained ? 0 : 1,
+      pdfMaxDpr: isConstrained ? 1.5 : 2,
+      downloadConcurrency: isConstrained ? 2 : 3,
+    };
+  }
+
   // ── Safe Storage Wrapper ────────────────────────────────────────────────────
 
   const memoryFallback = new Map();
@@ -267,6 +286,7 @@
     theme: 'light',
     fontSize: 16,
     fontFamily: 'sans',
+    lineHeight: 1.7,
     zoomMode: 'fit-width',
     wordWrap: true,
   };
@@ -276,11 +296,18 @@
     const theme = VALID_THEMES.has(src.theme) ? src.theme : DEFAULT_PREFS.theme;
     const fontSize = Math.round(clampNumber(src.fontSize, 13, 24, DEFAULT_PREFS.fontSize));
     const fontFamily = VALID_FONT_FAMILIES.has(src.fontFamily) ? src.fontFamily : DEFAULT_PREFS.fontFamily;
-    const zoomMode = src.zoomMode === 'fit-width'
-      ? 'fit-width'
-      : clampNumber(src.zoomMode, 0.75, 2.0, DEFAULT_PREFS.zoomMode);
+    const lineHeight = Math.round(clampNumber(src.lineHeight, 1.4, 2.0, DEFAULT_PREFS.lineHeight) * 100) / 100;
+    let zoomMode = DEFAULT_PREFS.zoomMode;
+    if (src.zoomMode === 'fit-width' || src.zoomMode === 'fit-page') {
+      zoomMode = src.zoomMode;
+    } else {
+      const numericZoom = Number(src.zoomMode);
+      if (Number.isFinite(numericZoom)) {
+        zoomMode = Math.round(clampNumber(numericZoom, 0.75, 2.0, 1.0) * 100) / 100;
+      }
+    }
     const wordWrap = typeof src.wordWrap === 'boolean' ? src.wordWrap : DEFAULT_PREFS.wordWrap;
-    return { theme, fontSize, fontFamily, zoomMode, wordWrap };
+    return { theme, fontSize, fontFamily, lineHeight, zoomMode, wordWrap };
   }
 
   const ReaderPrefsStore = {
@@ -503,15 +530,107 @@
     }
   }
 
-  async function parseChunkErrorResponse(res) {
+  class ChunkFetchError extends Error {
+    constructor(message, { status = 500, retryable = true } = {}) {
+      super(message);
+      this.name = 'ChunkFetchError';
+      this.status = status;
+      this.retryable = retryable;
+    }
+  }
+
+  async function parseChunkErrorDetails(res) {
+    let message = `Request failed with HTTP ${res.status}`;
+    let retryable = res.status >= 500 || res.status === 429;
     try {
       const ct = res.headers?.get?.('content-type') || '';
       if (ct.includes('application/json')) {
         const payload = await res.json();
-        return payload?.message || payload?.error || `HTTP ${res.status}`;
+        message = payload?.message || payload?.error || message;
+        if (typeof payload?.retryable === 'boolean') {
+          retryable = payload.retryable;
+        }
       }
     } catch (_) { }
-    return `Request failed with HTTP ${res.status}`;
+    return { message, status: res.status, retryable };
+  }
+
+  async function parseChunkErrorResponse(res) {
+    const details = await parseChunkErrorDetails(res);
+    return details.message;
+  }
+
+  function isRetryableChunkError(err, poolSignal) {
+    if (!err || poolSignal?.aborted || err.name === 'AbortError') return false;
+    if (typeof err.retryable === 'boolean') return err.retryable;
+    if (typeof err.status === 'number' && err.status >= 400 && err.status < 500 && err.status !== 429) {
+      return false;
+    }
+    return true;
+  }
+
+  async function fetchSliceWithRetries({
+    url,
+    fetchImpl,
+    poolSignal,
+    maxChunkRetries,
+    retryBaseDelayMs,
+    attemptTimeoutMs,
+  }) {
+    let attempt = 0;
+    while (true) {
+      if (poolSignal.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new ChunkFetchError('Connection lost. Check your internet and try again.', {
+          status: 0,
+          retryable: false,
+        });
+      }
+
+      const attemptController = new AbortController();
+      let timedOut = false;
+      const onPoolAbort = () => attemptController.abort();
+      poolSignal.addEventListener('abort', onPoolAbort, { once: true });
+      const timer = setTimeout(() => {
+        timedOut = true;
+        attemptController.abort();
+      }, attemptTimeoutMs);
+
+      try {
+        const res = await fetchImpl(url, { signal: attemptController.signal });
+        if (!res.ok) {
+          const details = await parseChunkErrorDetails(res);
+          throw new ChunkFetchError(details.message, {
+            status: details.status,
+            retryable: details.retryable,
+          });
+        }
+        const ab = await res.arrayBuffer();
+        return new Uint8Array(ab);
+      } catch (err) {
+        let effectiveErr = err;
+        if (timedOut && !poolSignal.aborted) {
+          effectiveErr = new ChunkFetchError('Chunk request timed out.', {
+            status: 504,
+            retryable: true,
+          });
+        }
+
+        if (attempt < maxChunkRetries && isRetryableChunkError(effectiveErr, poolSignal)) {
+          const jitter = Math.floor(Math.random() * 250);
+          const delay = Math.round(retryBaseDelayMs * Math.pow(2, attempt) + jitter);
+          attempt += 1;
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          continue;
+        }
+        throw effectiveErr;
+      } finally {
+        clearTimeout(timer);
+        poolSignal.removeEventListener('abort', onPoolAbort);
+      }
+    }
   }
 
   async function assembleChunksWithConcurrency({
@@ -520,7 +639,10 @@
     versionTag = '1',
     mimeType = 'application/pdf',
     chunkSize = CHUNK_SIZE,
-    concurrency = OFFLINE_CONCURRENCY,
+    concurrency = getNetworkProfile().downloadConcurrency,
+    maxChunkRetries = 3,
+    retryBaseDelayMs = 700,
+    attemptTimeoutMs = 15000,
     fetchImpl = typeof fetch === 'function' ? (url, opts) => globalThis.fetch(url, opts) : null,
     signal,
     onProgress,
@@ -568,12 +690,14 @@
 
           const slice = slices[myIdx];
           const url = `/api/chunk?id=${encodeURIComponent(fileId)}&start=${slice.start}&end=${slice.end}&v=${encodeURIComponent(versionTag)}`;
-          const res = await fetchImpl(url, { signal: poolAbort.signal });
-          if (!res.ok) {
-            throw new Error(await parseChunkErrorResponse(res));
-          }
-          const ab = await res.arrayBuffer();
-          const bytes = new Uint8Array(ab);
+          const bytes = await fetchSliceWithRetries({
+            url,
+            fetchImpl,
+            poolSignal: poolAbort.signal,
+            maxChunkRetries,
+            retryBaseDelayMs,
+            attemptTimeoutMs,
+          });
           buffers[slice.index] = bytes;
           loadedBytes += bytes.byteLength;
 
@@ -776,7 +900,7 @@
             versionTag: resolvedVersion,
             mimeType: resource.mimeType || 'application/pdf',
             chunkSize: CHUNK_SIZE,
-            concurrency: OFFLINE_CONCURRENCY,
+            concurrency: getNetworkProfile().downloadConcurrency,
             signal,
             onProgress,
           })
@@ -1062,7 +1186,7 @@
           versionTag: resolvedVersion,
           mimeType: resource.mimeType || 'application/octet-stream',
           chunkSize: CHUNK_SIZE,
-          concurrency: OFFLINE_CONCURRENCY,
+          concurrency: getNetworkProfile().downloadConcurrency,
           ...(typeof fetchImpl === 'function' ? { fetchImpl } : {}),
           signal: controller.signal,
           onProgress,
@@ -1122,6 +1246,7 @@
     MAX_FULL_MODE_BYTES,
     MAX_BLOB_ASSEMBLY_BYTES,
     computeVersionTag,
+    getNetworkProfile,
     sanitizeFileName,
     ProgressStore,
     ReaderPrefsStore,
