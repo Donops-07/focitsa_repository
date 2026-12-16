@@ -7,19 +7,19 @@
 
 'use strict';
 
-const CACHE_NAME = 'focitsa-shell-v2026.13';
+const CACHE_NAME = 'focitsa-shell-v2026.14';
 
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/manifest.version.json',
-  '/assets/style.css?v=2026.9',
+  '/assets/style.css?v=2026.10',
   '/assets/storage.js?v=2026.9',
   '/assets/reader-search.js?v=2026.9',
   '/assets/reader.js?v=2026.12',
-  '/assets/app.js?v=2026.13',
-  '/assets/search.worker.js?v=2026.8',
+  '/assets/app.js?v=2026.14',
+  '/assets/search.worker.js?v=2026.9',
   '/assets/fuse.min.js?v=2026.5',
   '/assets/focitsa-logo.jpg?v=2026.4',
   '/assets/vendor/pdf.min.js?v=2026.5',
@@ -84,7 +84,10 @@ async function cacheFirst(request) {
 
 async function networkFirst(request) {
   try {
-    const networkRes = await fetch(request);
+    const fetchTarget = request.mode === 'navigate'
+      ? new Request(request.url, { cache: 'no-cache' })
+      : request;
+    const networkRes = await fetch(fetchTarget);
     if (networkRes && networkRes.ok && networkRes.type === 'basic') {
       const cache = await caches.open(CACHE_NAME);
       cache.put(request, networkRes.clone()).catch(() => {});

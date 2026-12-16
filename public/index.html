@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:wght@400;700;900&display=swap" />
-  <link rel="stylesheet" href="assets/style.css?v=2026.9" />
+  <link rel="stylesheet" href="assets/style.css?v=2026.10" />
 </head>
 
 <body>
@@ -175,8 +175,38 @@
           </div>
         </section>
 
-        <!-- Mobile Quick Chip Filter Bar (<= 640px) -->
+        <!-- Mobile Facet Trigger Bar (<= 640px) -->
         <section class="mobile-chip-bar" id="mobile-chip-bar" aria-label="Quick repository filters">
+          <span class="mobile-chip-slot" id="mobile-facet-slot-dept">
+            <button type="button" class="mobile-chip" data-facet-open="dept" aria-haspopup="dialog">
+              <span>Department</span>
+              <svg class="chip-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </span>
+
+          <span class="mobile-chip-slot" id="mobile-facet-slot-type">
+            <button type="button" class="mobile-chip" data-facet-open="type" aria-haspopup="dialog">
+              <span>Category</span>
+              <svg class="chip-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </span>
+
+          <span class="mobile-chip-slot" id="mobile-facet-slot-level">
+            <button type="button" class="mobile-chip" data-facet-open="level" aria-haspopup="dialog">
+              <span>Level</span>
+              <svg class="chip-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </span>
+
           <button type="button" id="btn-open-filter-sheet" class="mobile-chip mobile-chip-trigger"
             aria-haspopup="dialog">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -187,15 +217,15 @@
             <span id="mobile-filter-badge" class="filter-count-badge hidden">0</span>
           </button>
 
-          <button type="button" id="chip-offline-only" class="mobile-chip" data-quick-offline="1"
+          <button type="button" id="chip-offline-only" class="mobile-chip hidden" data-quick-offline="1"
             aria-pressed="false">Offline Saved</button>
-          <button type="button" class="mobile-chip" data-quick-level="100" aria-pressed="false">100L</button>
-          <button type="button" class="mobile-chip" data-quick-level="200" aria-pressed="false">200L</button>
-          <button type="button" class="mobile-chip" data-quick-level="300" aria-pressed="false">300L</button>
-          <button type="button" class="mobile-chip" data-quick-level="400" aria-pressed="false">400L</button>
-          <button type="button" class="mobile-chip" data-quick-sem="1" aria-pressed="false">1st Sem</button>
-          <button type="button" class="mobile-chip" data-quick-sem="2" aria-pressed="false">2nd Sem</button>
         </section>
+
+        <!-- Active Removable Filter Pills (Desktop + Mobile) -->
+        <div id="active-filters-bar" class="active-filters-bar hidden" aria-label="Active filters"></div>
+
+        <!-- Scoped Search Recovery Banner -->
+        <div id="search-scope-banner" class="search-scope-banner hidden" role="status" aria-live="polite"></div>
 
         <!-- Status & Saved Preferences Bar -->
         <div class="status-bar" aria-live="polite">
@@ -338,6 +368,23 @@
         <button type="button" id="btn-sheet-reset" class="btn-sheet-reset">Reset All</button>
         <button type="button" id="btn-sheet-apply" class="btn-sheet-apply">Show Results</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Lightweight Single-Facet Option Sheet (1-tap apply & close) -->
+  <dialog id="mobile-facet-sheet" class="mobile-filter-sheet mobile-facet-sheet" aria-labelledby="facet-sheet-title">
+    <div class="sheet-container">
+      <div class="sheet-header">
+        <h2 id="facet-sheet-title" class="sheet-title">Select Filter</h2>
+        <button type="button" id="btn-facet-sheet-close" class="modal-close" aria-label="Close options">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="facet-sheet-options" class="facet-option-list" role="listbox" aria-labelledby="facet-sheet-title"></div>
     </div>
   </dialog>
 
@@ -614,7 +661,7 @@
   <script src="assets/storage.js?v=2026.9" defer></script>
   <script src="assets/reader-search.js?v=2026.9" defer></script>
   <script src="assets/reader.js?v=2026.12" defer></script>
-  <script src="assets/app.js?v=2026.13" defer></script>
+  <script src="assets/app.js?v=2026.14" defer></script>
 </body>
 
 </html>

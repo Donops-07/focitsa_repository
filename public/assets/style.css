@@ -361,6 +361,15 @@ a {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+#search-input::-webkit-search-decoration,
+#search-input::-webkit-search-cancel-button,
+#search-input::-webkit-search-results-button,
+#search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 #search-input::placeholder {
   color: var(--text-3);
 }
@@ -1143,6 +1152,14 @@ a {
   line-height: 1.6;
 }
 
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
 .btn-state-action {
   margin-top: 4px;
   background: var(--navy);
@@ -1155,8 +1172,28 @@ a {
   transition: background 0.15s ease;
 }
 
+.state-actions .btn-state-action {
+  margin-top: 0;
+}
+
 .btn-state-action:hover {
   background: var(--navy-dark);
+}
+
+.btn-state-action-secondary {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  color: var(--text-1);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: var(--r-md);
+  min-height: 42px;
+  padding: 0 18px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-state-action-secondary:hover {
+  background: var(--border);
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */
@@ -1290,6 +1327,12 @@ html.dialog-open-lock {
   display: none;
 }
 
+.mobile-chip-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .mobile-chip {
   display: inline-flex;
   align-items: center;
@@ -1307,6 +1350,50 @@ html.dialog-open-lock {
   box-shadow: var(--shadow-xs);
 }
 
+.chip-caret {
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+
+.mobile-chip-group {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 44px;
+  border-radius: var(--r-full);
+  background: var(--navy);
+  border: 1px solid var(--navy);
+  color: #ffffff;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-xs);
+}
+
+.mobile-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobile-chip-label {
+  padding: 0 8px 0 14px;
+}
+
+.mobile-chip-remove {
+  padding: 0 12px 0 6px;
+  font-size: 1.05rem;
+  line-height: 1;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.mobile-chip-remove:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .mobile-chip.is-active {
   background: var(--navy);
   border-color: var(--navy);
@@ -1317,6 +1404,106 @@ html.dialog-open-lock {
   background: var(--green-tint);
   border-color: var(--green);
   color: var(--green-dark);
+}
+
+/* ── Active Filter Pills & Scoped Search Recovery Banner ─────────────────── */
+.active-filters-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.active-filters-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 2px;
+}
+
+.active-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 600;
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.active-filter-pill-text {
+  padding: 0 8px 0 11px;
+}
+
+.active-filter-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 30px;
+  padding: 0 8px 0 4px;
+  color: var(--text-2);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.active-filter-remove:hover {
+  background: var(--surface-alt);
+  color: var(--danger);
+}
+
+.btn-clear-all-pills {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.btn-clear-all-pills:hover {
+  color: var(--navy);
+}
+
+.search-scope-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.btn-scope-expand {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--navy);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: 5px 10px;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.btn-scope-expand:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
 }
 
 .filter-count-badge {
@@ -1685,6 +1872,48 @@ html.dialog-open-lock {
 .btn-sheet-apply {
   background: var(--navy);
   color: #ffffff;
+}
+
+/* ── Lightweight Single-Facet Option Sheet ───────────────────────────────── */
+.mobile-facet-sheet {
+  max-height: 70dvh;
+}
+
+.facet-option-list {
+  padding: 8px 12px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.facet-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.facet-option-btn:hover {
+  background: var(--surface-alt);
+}
+
+.facet-option-btn.is-selected {
+  background: var(--green-tint);
+  border-color: var(--green);
+  color: var(--green-dark);
+  font-weight: 600;
 }
 
 /* ── Format-Aware Native <dialog> Document Reader (100dvh full viewport) ──── */
@@ -2972,6 +3201,19 @@ html.dialog-open-lock {
     padding-bottom: 4px;
     margin-bottom: 12px;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-chip-slot.is-active {
+    order: -1;
+  }
+
+  .active-filters-bar:not(.has-mobile-extra) {
+    display: none;
+  }
+
+  .active-filter-pill.is-mobile-in-chipbar,
+  .active-filters-tag {
+    display: none;
   }
 
   .course-group-header {

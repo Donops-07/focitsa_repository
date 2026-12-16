@@ -74,6 +74,7 @@ const state = {
   usingSavedPrefs: false,
   visibleLimit: PAGE_SIZE,
   indexReady: false,
+  workerReady: false,
   hasError: false,
   latestSearchRequestId: 0,
   offlineFileIds: new Set(),
@@ -85,6 +86,8 @@ const state = {
   activeAppToastBlobUrl: null,
   downloadMenuResource: null,
   downloadMenuTrigger: null,
+  activeFacetKey: '',
+  facetTriggerBtn: null,
 };
 
 // ── DOM References ────────────────────────────────────────────────────────────
@@ -105,9 +108,14 @@ const dom = {
   searchClear: document.getElementById('search-clear'),
 
   mobileChipBar: document.getElementById('mobile-chip-bar'),
+  mobileFacetSlotDept: document.getElementById('mobile-facet-slot-dept'),
+  mobileFacetSlotType: document.getElementById('mobile-facet-slot-type'),
+  mobileFacetSlotLevel: document.getElementById('mobile-facet-slot-level'),
   btnOpenFilterSheet: document.getElementById('btn-open-filter-sheet'),
   mobileFilterBadge: document.getElementById('mobile-filter-badge'),
   chipOfflineOnly: document.getElementById('chip-offline-only'),
+  activeFiltersBar: document.getElementById('active-filters-bar'),
+  searchScopeBanner: document.getElementById('search-scope-banner'),
 
   filterBar: document.querySelector('.filter-bar'),
   filterDept: document.getElementById('filter-dept'),
@@ -127,6 +135,11 @@ const dom = {
   sheetYear: document.getElementById('sheet-year'),
   btnSheetReset: document.getElementById('btn-sheet-reset'),
   btnSheetApply: document.getElementById('btn-sheet-apply'),
+
+  facetSheet: document.getElementById('mobile-facet-sheet'),
+  facetSheetTitle: document.getElementById('facet-sheet-title'),
+  facetSheetOptions: document.getElementById('facet-sheet-options'),
+  btnFacetSheetClose: document.getElementById('btn-facet-sheet-close'),
 
   statusDot: document.getElementById('status-dot'),
   statusText: document.getElementById('status-text'),
@@ -602,13 +615,19 @@ const readerController = new window.FocitReader.DocumentReaderController({
 
 let worker = null;
 
-function createWorker() {
+function terminateWorker() {
   if (worker) {
     try { worker.terminate(); } catch (_) { }
+    worker = null;
   }
+  state.workerReady = false;
+}
+
+function createWorker() {
+  terminateWorker();
 
   try {
-    worker = new Worker('assets/search.worker.js?v=2026.8');
+    worker = new Worker('assets/search.worker.js?v=2026.9');
   } catch (err) {
     console.error('[App] Failed to construct Worker:', err);
     loadManifestDirectly();
@@ -619,6 +638,7 @@ function createWorker() {
     const payload = e.data || {};
 
     if (payload.type === 'READY') {
+      state.workerReady = true;
       handleIndexReady(Array.isArray(payload.resources) ? payload.resources : []);
       return;
     }
@@ -635,12 +655,14 @@ function createWorker() {
 
     if (payload.type === 'ERROR') {
       console.error('[App] Worker error:', payload.message);
+      terminateWorker();
       handleLoadError(payload.message || 'Search index failed to load.');
     }
   };
 
   worker.onerror = (err) => {
     console.error('[App] Worker uncaught error:', err);
+    terminateWorker();
     handleLoadError('Search worker failed to initialize.');
   };
 
@@ -648,6 +670,7 @@ function createWorker() {
 }
 
 async function loadManifestDirectly() {
+  terminateWorker();
   updateStatus('loading', 'Loading repository fallback…');
   try {
     const res = await fetch('/manifest.json', { cache: 'no-cache' });
@@ -831,6 +854,7 @@ function updateStatus(dotState, text) {
 function syncOnlineStatusUI() {
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   dom.offlineBanner?.classList.toggle('hidden', !isOffline);
+  syncOfflineFilterButtons();
   if (state.indexReady) {
     updateStatus(isOffline ? 'loading' : 'ready', isOffline ? 'Offline mode · saved files available' : 'Repository ready');
   }
@@ -840,6 +864,8 @@ function syncOfflineFilterButtons() {
   const count = state.offlineFileIds.size;
   const label = count > 0 ? `Offline Saved (${count})` : 'Offline Saved';
   const active = Boolean(state.filters.offlineOnly);
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const showMobileOfflineChip = count > 0 || isOffline || active;
 
   if (dom.btnFilterOffline) {
     dom.btnFilterOffline.textContent = label;
@@ -849,6 +875,7 @@ function syncOfflineFilterButtons() {
   if (dom.chipOfflineOnly) {
     dom.chipOfflineOnly.textContent = label;
     dom.chipOfflineOnly.classList.toggle('is-active', active);
+    dom.chipOfflineOnly.classList.toggle('hidden', !showMobileOfflineChip);
     dom.chipOfflineOnly.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
 }
@@ -868,6 +895,110 @@ function syncSelectPair(desktopEl, sheetEl, value) {
   }
 }
 
+function getFacetDisplayLabel(key, value) {
+  if (!value) return '';
+  if (key === 'dept') {
+    if (value === 'Library and Information Science') return 'Library & Info Sci';
+    return value;
+  }
+  if (key === 'type') {
+    if (value === 'Past Question') return 'Past Questions';
+    return value;
+  }
+  if (key === 'level') return `${value}L`;
+  if (key === 'sem') return value === '1' ? '1st Sem' : '2nd Sem';
+  if (key === 'year') return String(value);
+  if (key === 'offlineOnly') return 'Offline Saved';
+  return String(value);
+}
+
+function getActiveFilterEntries() {
+  const entries = [];
+  for (const key of ['dept', 'level', 'sem', 'type', 'year']) {
+    if (state.filters[key]) {
+      entries.push({ key, label: getFacetDisplayLabel(key, state.filters[key]) });
+    }
+  }
+  if (state.filters.offlineOnly) {
+    entries.push({ key: 'offlineOnly', label: 'Offline Saved' });
+  }
+  return entries;
+}
+
+const MOBILE_CHIPBAR_KEYS = new Set(['dept', 'type', 'level', 'offlineOnly']);
+
+function renderMobileFacetSlot(slotEl, key, defaultLabel) {
+  if (!slotEl) return;
+  const val = state.filters[key];
+  slotEl.classList.toggle('is-active', Boolean(val));
+  if (val) {
+    const activeLabel = getFacetDisplayLabel(key, val);
+    slotEl.innerHTML = `
+      <span class="mobile-chip-group">
+        <button type="button" class="mobile-chip-btn mobile-chip-label" data-facet-open="${escHtml(key)}" aria-haspopup="dialog" aria-label="Change ${escHtml(defaultLabel)}: ${escHtml(activeLabel)}">
+          <span>${escHtml(activeLabel)}</span>
+        </button>
+        <button type="button" class="mobile-chip-btn mobile-chip-remove" data-remove-filter="${escHtml(key)}" aria-label="Remove ${escHtml(activeLabel)} filter">×</button>
+      </span>
+    `;
+  } else {
+    slotEl.innerHTML = `
+      <button type="button" class="mobile-chip" data-facet-open="${escHtml(key)}" aria-haspopup="dialog">
+        <span>${escHtml(defaultLabel)}</span>
+        <svg class="chip-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+      </button>
+    `;
+  }
+}
+
+function renderActiveFiltersBar(activeEntries) {
+  if (!dom.activeFiltersBar) return;
+  if (activeEntries.length === 0) {
+    dom.activeFiltersBar.innerHTML = '';
+    dom.activeFiltersBar.classList.add('hidden');
+    dom.activeFiltersBar.classList.remove('has-mobile-extra');
+    return;
+  }
+
+  const hasMobileExtra = activeEntries.some((e) => !MOBILE_CHIPBAR_KEYS.has(e.key));
+  const savedTag = state.usingSavedPrefs
+    ? '<span class="active-filters-tag">Saved default</span>'
+    : '';
+  const pillsHtml = activeEntries
+    .map(({ key, label }) => {
+      const mobileDupClass = MOBILE_CHIPBAR_KEYS.has(key) ? ' is-mobile-in-chipbar' : '';
+      return `
+        <span class="active-filter-pill${mobileDupClass}" data-active-pill-key="${escHtml(key)}">
+          <span class="active-filter-pill-text">${escHtml(label)}</span>
+          <button type="button" class="active-filter-remove" data-remove-filter="${escHtml(key)}" aria-label="Remove ${escHtml(label)} filter">×</button>
+        </span>
+      `;
+    })
+    .join('');
+  const clearAllHtml = activeEntries.length >= 2 || state.usingSavedPrefs
+    ? '<button type="button" id="btn-clear-filter-pills" class="btn-clear-all-pills">Clear all</button>'
+    : '';
+
+  dom.activeFiltersBar.innerHTML = `${savedTag}${pillsHtml}${clearAllHtml}`;
+  dom.activeFiltersBar.classList.toggle('has-mobile-extra', hasMobileExtra);
+  dom.activeFiltersBar.classList.remove('hidden');
+}
+
+function updateSheetApplyCount() {
+  if (!dom.btnSheetApply) return;
+  if (!state.indexReady) {
+    dom.btnSheetApply.textContent = 'Show Results';
+    return;
+  }
+  const source = state.searchResults !== null
+    ? state.searchResults.map((r) => r.item)
+    : state.allResources;
+  const count = applyFilters(source).length;
+  dom.btnSheetApply.textContent = count === 0
+    ? 'No Matches — Adjust Filters'
+    : `Show ${count} ${count === 1 ? 'Result' : 'Results'}`;
+}
+
 function syncFilterControlsUI() {
   syncSelectPair(dom.filterDept, dom.sheetDept, state.filters.dept);
   syncSelectPair(dom.filterLevel, dom.sheetLevel, state.filters.level);
@@ -875,41 +1006,29 @@ function syncFilterControlsUI() {
   syncSelectPair(dom.filterType, dom.sheetType, state.filters.type);
   syncSelectPair(dom.filterYear, dom.sheetYear, state.filters.year);
 
-  const activeFilterCount =
-    ['dept', 'level', 'sem', 'type', 'year'].filter((k) => Boolean(state.filters[k])).length +
-    (state.filters.offlineOnly ? 1 : 0);
+  const activeEntries = getActiveFilterEntries();
+  const activeFilterCount = activeEntries.length;
   const anyActive = Boolean(state.query.trim()) || activeFilterCount > 0;
   dom.btnResetFilters.classList.toggle('hidden', !anyActive);
   syncOfflineFilterButtons();
 
-  // Mobile quick chips & filter counter badge
+  // Mobile facet trigger pills & filter counter badge
+  renderMobileFacetSlot(dom.mobileFacetSlotDept, 'dept', 'Department');
+  renderMobileFacetSlot(dom.mobileFacetSlotType, 'type', 'Category');
+  renderMobileFacetSlot(dom.mobileFacetSlotLevel, 'level', 'Level');
+
   if (dom.mobileFilterBadge) {
     dom.mobileFilterBadge.textContent = String(activeFilterCount);
     dom.mobileFilterBadge.classList.toggle('hidden', activeFilterCount === 0);
   }
   dom.btnOpenFilterSheet?.classList.toggle('is-active', activeFilterCount > 0);
 
-  if (dom.mobileChipBar) {
-    dom.mobileChipBar.querySelectorAll('[data-quick-level]').forEach((btn) => {
-      const active = state.filters.level === btn.dataset.quickLevel;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    dom.mobileChipBar.querySelectorAll('[data-quick-sem]').forEach((btn) => {
-      const active = state.filters.sem === btn.dataset.quickSem;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-  }
+  // Always-visible removable active filter pills under search bar (including restored focit_prefs_v2)
+  renderActiveFiltersBar(activeEntries);
+  updateSheetApplyCount();
 
-  // Show non-blocking personal default badge if loaded from saved localStorage prefs
-  if (state.usingSavedPrefs && (state.filters.dept || state.filters.level)) {
-    const parts = [];
-    if (state.filters.dept) parts.push(state.filters.dept);
-    if (state.filters.level) parts.push(`${state.filters.level}L`);
-    dom.savedPrefsNotice.innerHTML = `Showing saved: <strong>${escHtml(parts.join(' · '))}</strong> <button type="button" id="btn-show-all-prefs" class="btn-show-all">Show All</button>`;
-    dom.savedPrefsNotice.classList.remove('hidden');
-  } else {
+  // Saved-prefs visibility now lives inside #active-filters-bar as removable pills
+  if (dom.savedPrefsNotice) {
     dom.savedPrefsNotice.classList.add('hidden');
     dom.savedPrefsNotice.textContent = '';
   }
@@ -971,6 +1090,118 @@ function applyFilters(resources) {
   });
 }
 
+const FALLBACK_FULL_CODE_RE = /^([a-z]{2,4})\s*[-]?\s*(\d{3})([a-z])?$/i;
+const FALLBACK_EMBEDDED_CODE_RE = /(?:^|[^a-z0-9])([a-z]{2,4})\s*[-]?\s*(\d{3})([a-z])?(?=$|[^0-9])/i;
+
+function normalizeCompactCode(str) {
+  return String(str || '').toUpperCase().replace(/[\s-]+/g, '');
+}
+
+function escapeRegExpStr(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildFallbackSearchText(r) {
+  const compactCode = normalizeCompactCode(r.courseCode);
+  return [
+    r.courseCode,
+    compactCode,
+    Array.isArray(r.aliases) ? r.aliases.join(' ') : '',
+    r.courseTitle,
+    r.fileName,
+    r.type,
+    r.year != null ? String(r.year) : '',
+    Array.isArray(r.tags) ? r.tags.join(' ') : '',
+  ].filter(Boolean).join(' ').toLowerCase();
+}
+
+function matchesCompactCodeFallback(candidate, targetCompact, allowTrailingLetter) {
+  const c = normalizeCompactCode(candidate);
+  if (!c) return false;
+  if (c === targetCompact) return true;
+  if (allowTrailingLetter && c.length === targetCompact.length + 1 && c.startsWith(targetCompact)) {
+    return /[A-Z]$/.test(c);
+  }
+  return false;
+}
+
+function runFallbackSearch(trimmed) {
+  const fullMatch = FALLBACK_FULL_CODE_RE.exec(trimmed);
+  if (fullMatch) {
+    const dept = fullMatch[1].toUpperCase();
+    const digits = fullMatch[2];
+    const suffix = (fullMatch[3] || '').toUpperCase();
+    const targetCompact = `${dept}${digits}${suffix}`;
+    const allowTrailingLetter = !suffix;
+    const tail = suffix ? '(?=$|[^a-z0-9])' : '(?=$|[^0-9])';
+    const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExpStr(dept)}[\\s-]*${digits}${suffix ? escapeRegExpStr(suffix) : ''}${tail}`, 'i');
+    const results = [];
+    for (const item of state.allResources) {
+      if (matchesCompactCodeFallback(item.courseCode, targetCompact, allowTrailingLetter)) {
+        const exact = normalizeCompactCode(item.courseCode) === targetCompact;
+        results.push({ item, score: exact ? 0.001 : 0.002 });
+      } else if (Array.isArray(item.aliases) && item.aliases.some((a) => matchesCompactCodeFallback(a, targetCompact, allowTrailingLetter))) {
+        results.push({ item, score: 0.015 });
+      } else {
+        const secondary = [item.courseTitle, item.fileName, Array.isArray(item.tags) ? item.tags.join(' ') : ''].filter(Boolean).join(' ');
+        if (re.test(secondary)) {
+          results.push({ item, score: 0.04 });
+        }
+      }
+    }
+    results.sort((a, b) => a.score - b.score);
+    return results;
+  }
+
+  const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+  const embedded = FALLBACK_EMBEDDED_CODE_RE.exec(trimmed);
+  let embeddedPattern = null;
+  let embeddedCompact = null;
+  let embeddedAllowTrailing = false;
+  if (embedded) {
+    const dept = embedded[1].toUpperCase();
+    const digits = embedded[2];
+    const suffix = (embedded[3] || '').toUpperCase();
+    embeddedCompact = `${dept}${digits}${suffix}`;
+    embeddedAllowTrailing = !suffix;
+    const tail = suffix ? '(?=$|[^a-z0-9])' : '(?=$|[^0-9])';
+    embeddedPattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExpStr(dept)}[\\s-]*${digits}${suffix ? escapeRegExpStr(suffix) : ''}${tail}`, 'i');
+  }
+
+  const compactQuery = normalizeCompactCode(trimmed);
+  const results = [];
+  for (const item of state.allResources) {
+    const hay = buildFallbackSearchText(item);
+    if (!tokens.every((tok) => hay.includes(tok))) continue;
+
+    let score = 0.22;
+    if (embeddedPattern) {
+      const pMatch = matchesCompactCodeFallback(item.courseCode, embeddedCompact, embeddedAllowTrailing);
+      const aMatch = Array.isArray(item.aliases) && item.aliases.some((a) => matchesCompactCodeFallback(a, embeddedCompact, embeddedAllowTrailing));
+      const sMatch = embeddedPattern.test([item.courseTitle, item.fileName, Array.isArray(item.tags) ? item.tags.join(' ') : ''].filter(Boolean).join(' '));
+      if (!pMatch && !aMatch && !sMatch) continue;
+      if (pMatch) {
+        score = 0.001;
+      } else if (aMatch) {
+        score = 0.015;
+      } else {
+        score = 0.04;
+      }
+    }
+
+    const codeCompact = normalizeCompactCode(item.courseCode);
+    const aliasesCompact = Array.isArray(item.aliases) ? item.aliases.map(normalizeCompactCode) : [];
+    if (codeCompact === compactQuery || aliasesCompact.includes(compactQuery)) {
+      score = Math.min(score, 0.001);
+    } else if (compactQuery.length >= 2 && (codeCompact.startsWith(compactQuery) || aliasesCompact.some((a) => a.startsWith(compactQuery)))) {
+      score = Math.min(score, 0.02);
+    }
+    results.push({ item, score });
+  }
+  results.sort((a, b) => a.score - b.score);
+  return results;
+}
+
 function dispatchSearchImmediate(query) {
   const trimmed = String(query || '').trim();
   state.latestSearchRequestId += 1;
@@ -985,18 +1216,10 @@ function dispatchSearchImmediate(query) {
     return;
   }
 
-  if (worker) {
+  if (worker && state.workerReady) {
     worker.postMessage({ type: 'SEARCH', query: trimmed, requestId });
   } else {
-    const q = trimmed.toLowerCase();
-    state.searchResults = state.allResources
-      .filter((r) =>
-        String(r.courseCode || '').toLowerCase().includes(q) ||
-        String(r.courseTitle || '').toLowerCase().includes(q) ||
-        String(r.fileName || '').toLowerCase().includes(q) ||
-        (Array.isArray(r.aliases) && r.aliases.some((a) => a.toLowerCase().includes(q)))
-      )
-      .map((item) => ({ item }));
+    state.searchResults = runFallbackSearch(trimmed);
     state.visibleLimit = PAGE_SIZE;
     renderResults();
   }
@@ -1086,13 +1309,14 @@ function sortCourseItems(items) {
   });
 }
 
-function groupResourcesByCourse(items, hasActiveQuery) {
+function groupResourcesByCourse(items, hasActiveQuery, scoreById = null) {
   const groupMap = new Map();
 
   for (const r of items) {
     const rawCode = String(r.courseCode || '').trim().toUpperCase();
     const isGeneral = !rawCode || rawCode === 'GENERAL' || rawCode === 'UNKNOWN';
     const groupKey = isGeneral ? 'GENERAL' : rawCode;
+    const itemScore = scoreById && scoreById.has(r.id) ? scoreById.get(r.id) : 1;
 
     if (!groupMap.has(groupKey)) {
       const isShared = Array.isArray(r.departments) && r.departments.includes('ALL');
@@ -1105,6 +1329,7 @@ function groupResourcesByCourse(items, hasActiveQuery) {
         key: groupKey,
         isGeneral,
         level: levelNum,
+        bestScore: itemScore,
         courseCode: isGeneral ? 'GENERAL' : r.courseCode,
         title: isGeneral ? 'Faculty & General Resources' : (r.courseTitle || r.courseCode),
         meta: metaParts.join(' · '),
@@ -1114,6 +1339,9 @@ function groupResourcesByCourse(items, hasActiveQuery) {
 
     const group = groupMap.get(groupKey);
     group.items.push(r);
+    if (itemScore < group.bestScore) {
+      group.bestScore = itemScore;
+    }
 
     if (!group.isGeneral && group.title === group.courseCode && r.courseTitle && r.courseTitle !== r.courseCode) {
       group.title = r.courseTitle;
@@ -1121,6 +1349,22 @@ function groupResourcesByCourse(items, hasActiveQuery) {
     if (!group.level && Number.isFinite(Number(r.level))) {
       group.level = Number(r.level);
     }
+  }
+
+  if (hasActiveQuery) {
+    const allGroups = Array.from(groupMap.values());
+    for (const group of allGroups) {
+      group.items = sortCourseItems(group.items);
+    }
+    allGroups.sort((a, b) => {
+      if (a.bestScore !== b.bestScore) return a.bestScore - b.bestScore;
+      if (a.isGeneral !== b.isGeneral) return Number(a.isGeneral) - Number(b.isGeneral);
+      const lvlA = a.level || 9999;
+      const lvlB = b.level || 9999;
+      if (lvlA !== lvlB) return lvlA - lvlB;
+      return a.courseCode.localeCompare(b.courseCode);
+    });
+    return allGroups;
   }
 
   const namedGroups = [];
@@ -1135,14 +1379,12 @@ function groupResourcesByCourse(items, hasActiveQuery) {
     }
   }
 
-  if (!hasActiveQuery) {
-    namedGroups.sort((a, b) => {
-      const lvlA = a.level || 9999;
-      const lvlB = b.level || 9999;
-      if (lvlA !== lvlB) return lvlA - lvlB;
-      return a.courseCode.localeCompare(b.courseCode);
-    });
-  }
+  namedGroups.sort((a, b) => {
+    const lvlA = a.level || 9999;
+    const lvlB = b.level || 9999;
+    if (lvlA !== lvlB) return lvlA - lvlB;
+    return a.courseCode.localeCompare(b.courseCode);
+  });
 
   if (generalGroup) {
     namedGroups.push(generalGroup);
@@ -1205,26 +1447,56 @@ function applyCourseCategoryVisibility(groupEl, selectedSectionId) {
   });
 }
 
+function updateSearchScopeBanner({ hasQuery, filteredCount, globalCount }) {
+  if (!dom.searchScopeBanner) return;
+  const activeEntries = getActiveFilterEntries();
+  if (!hasQuery || activeEntries.length === 0 || filteredCount === 0 || globalCount <= filteredCount) {
+    dom.searchScopeBanner.innerHTML = '';
+    dom.searchScopeBanner.classList.add('hidden');
+    return;
+  }
+
+  const summary = activeEntries.map((e) => e.label).join(' · ');
+  dom.searchScopeBanner.innerHTML = `
+    <span class="search-scope-text">Showing <strong>${filteredCount}</strong> of <strong>${globalCount}</strong> matches in ${escHtml(summary)}</span>
+    <button type="button" id="btn-expand-search-scope" class="btn-scope-expand">Search all materials</button>
+  `;
+  dom.searchScopeBanner.classList.remove('hidden');
+}
+
 function renderResults() {
   if (!state.indexReady) return;
 
   const hasQuery = state.query.trim().length > 0;
-  const source = state.searchResults !== null
-    ? state.searchResults.map((r) => r.item)
-    : state.allResources;
+  const scoreById = new Map();
+  let source = state.allResources;
+  if (state.searchResults !== null) {
+    source = state.searchResults.map((r) => {
+      if (r.item?.id && typeof r.score === 'number') {
+        const prev = scoreById.get(r.item.id);
+        if (prev === undefined || r.score < prev) {
+          scoreById.set(r.item.id, r.score);
+        }
+      }
+      return r.item;
+    });
+  }
 
+  const globalCount = source.length;
   const filtered = applyFilters(source);
+  updateSheetApplyCount();
+  updateSearchScopeBanner({ hasQuery, filteredCount: filtered.length, globalCount });
 
   if (filtered.length === 0) {
     dom.resultCount.textContent = '0 files';
     dom.paginationBar.classList.add('hidden');
     state.renderedGroupItems.clear();
-    dom.resultsGrid.innerHTML = buildEmptyState();
+    dom.resultsGrid.innerHTML = buildEmptyState({ globalCount });
     return;
   }
 
   const visibleSlice = filtered.slice(0, state.visibleLimit);
-  const groups = groupResourcesByCourse(visibleSlice, hasQuery);
+  const groups = groupResourcesByCourse(visibleSlice, hasQuery, scoreById);
   const progressMap = window.FocitStorage.ProgressStore.getAllMap();
 
   dom.resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'file' : 'files'} in ${groups.length} ${groups.length === 1 ? 'course' : 'courses'}`;
@@ -1558,30 +1830,44 @@ function patchProgressAndOfflineUI() {
   });
 }
 
-function buildEmptyState() {
+function buildEmptyState({ globalCount = 0 } = {}) {
   const trimmedQuery = state.query.trim();
-  const hasFilters = Object.values(state.filters).some(Boolean);
+  const activeEntries = getActiveFilterEntries();
+  const hasFilters = activeEntries.length > 0;
+  const filterSummary = activeEntries.map((e) => e.label).join(' · ');
 
-  const contextPieces = [];
-  if (state.filters.dept) contextPieces.push(state.filters.dept);
-  if (state.filters.level) contextPieces.push(`${state.filters.level}L`);
-  if (state.filters.sem) contextPieces.push(`Semester ${state.filters.sem}`);
-  if (state.filters.type) contextPieces.push(state.filters.type);
-  if (state.filters.year) contextPieces.push(state.filters.year);
+  const isScopedQueryEmpty = Boolean(trimmedQuery && hasFilters && globalCount > 0);
+  const isOfflineEmpty = Boolean(!trimmedQuery && state.filters.offlineOnly && state.offlineFileIds.size === 0);
 
-  const title = trimmedQuery
-    ? `No matches for "${escHtml(trimmedQuery)}"`
-    : state.filters.offlineOnly && state.offlineFileIds.size === 0
-      ? 'No documents saved for offline reading yet'
-      : 'No materials uploaded for this selection yet';
+  const title = isScopedQueryEmpty
+    ? `No matches for "${escHtml(trimmedQuery)}" in ${escHtml(filterSummary)}`
+    : trimmedQuery
+      ? `No matches for "${escHtml(trimmedQuery)}"`
+      : isOfflineEmpty
+        ? 'No documents saved for offline reading yet'
+        : 'No materials uploaded for this selection yet';
 
-  const subtitle = trimmedQuery
-    ? 'Try searching by course code (e.g. CSC 202 or COS 204), filename, or clear active filters.'
-    : state.filters.offlineOnly && state.offlineFileIds.size === 0
-      ? 'Open any document while online and tap Save Offline to read it without an internet connection.'
-      : contextPieces.length > 0
-        ? `No files are currently indexed under ${escHtml(contextPieces.join(' · '))}. New Drive uploads appear automatically after the daily sync.`
-        : 'No files are currently in the repository.';
+  const subtitle = isScopedQueryEmpty
+    ? `${globalCount} ${globalCount === 1 ? 'match exists' : 'matches exist'} across all departments and levels.`
+    : trimmedQuery
+      ? 'Try searching by course code (e.g. CSC 202 or COS 204), filename, or reset active filters.'
+      : isOfflineEmpty
+        ? 'Open any document while online and tap Save Offline to read it without an internet connection.'
+        : filterSummary
+          ? `No files are currently indexed under ${escHtml(filterSummary)}. New Drive uploads appear automatically after the daily sync.`
+          : 'No files are currently in the repository.';
+
+  let actionsHtml = '';
+  if (isScopedQueryEmpty) {
+    actionsHtml = `
+      <div class="state-actions">
+        <button type="button" id="btn-search-all-materials" class="btn-state-action">Search all materials (${globalCount})</button>
+        <button type="button" id="btn-clear-filters" class="btn-state-action-secondary">Reset search &amp; filters</button>
+      </div>
+    `;
+  } else if (trimmedQuery || hasFilters) {
+    actionsHtml = '<button type="button" id="btn-clear-filters" class="btn-state-action">Reset all filters</button>';
+  }
 
   return `
     <div class="state-panel">
@@ -1590,17 +1876,35 @@ function buildEmptyState() {
       </div>
       <p class="state-title">${title}</p>
       <p class="state-sub">${subtitle}</p>
-      ${(trimmedQuery || hasFilters)
-      ? '<button type="button" id="btn-clear-filters" class="btn-state-action">Reset all filters</button>'
-      : ''}
+      ${actionsHtml}
     </div>
   `;
 }
 
-// ── Filter Actions & Bottom Sheet ─────────────────────────────────────────────
+// ── Filter Actions & Bottom Sheets ────────────────────────────────────────────
+
+const FACET_CONFIG = {
+  dept: { title: 'Select Department', getSelect: () => dom.filterDept },
+  type: { title: 'Select Category', getSelect: () => dom.filterType },
+  level: { title: 'Select Level', getSelect: () => dom.filterLevel },
+};
 
 function applyFilterMutation(filterKey, value) {
+  if (filterKey === 'offlineOnly') {
+    toggleOfflineOnlyFilter(Boolean(value));
+    return;
+  }
   state.filters[filterKey] = value;
+  state.usingSavedPrefs = false;
+  state.visibleLimit = PAGE_SIZE;
+
+  syncFilterControlsUI();
+  syncUrlAndPrefs();
+  renderResults();
+}
+
+function clearFiltersKeepQuery() {
+  state.filters = { dept: '', level: '', sem: '', type: '', year: '', offlineOnly: false };
   state.usingSavedPrefs = false;
   state.visibleLimit = PAGE_SIZE;
 
@@ -1622,6 +1926,56 @@ function clearAllFilters() {
   syncFilterControlsUI();
   syncUrlAndPrefs();
   renderResults();
+}
+
+function openFacetSheet(facetKey, triggerBtn = null) {
+  const cfg = FACET_CONFIG[facetKey];
+  if (!cfg || !dom.facetSheet || !dom.facetSheetOptions) return;
+  const sourceSelect = cfg.getSelect();
+  if (!sourceSelect) return;
+
+  state.activeFacetKey = facetKey;
+  state.facetTriggerBtn = triggerBtn || null;
+  if (dom.facetSheetTitle) {
+    dom.facetSheetTitle.textContent = cfg.title;
+  }
+
+  const currentVal = state.filters[facetKey] || '';
+  const frag = document.createDocumentFragment();
+  for (const opt of sourceSelect.options) {
+    const selected = opt.value === currentVal;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `facet-option-btn${selected ? ' is-selected' : ''}`;
+    btn.dataset.facetValue = opt.value;
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+    btn.innerHTML = `
+      <span class="facet-option-label">${escHtml(opt.textContent || '')}</span>
+      ${selected ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>' : ''}
+    `;
+    frag.appendChild(btn);
+  }
+
+  dom.facetSheetOptions.innerHTML = '';
+  dom.facetSheetOptions.appendChild(frag);
+  if (!dom.facetSheet.open) {
+    dom.facetSheet.showModal();
+  }
+  syncDialogLockClass();
+}
+
+function closeFacetSheet({ restoreFocus = true } = {}) {
+  const trigger = state.facetTriggerBtn;
+  state.activeFacetKey = '';
+  state.facetTriggerBtn = null;
+  if (dom.facetSheet?.open) {
+    dom.facetSheet.close();
+  }
+  syncDialogLockClass();
+  if (restoreFocus && trigger && typeof trigger.focus === 'function') {
+    trigger.focus();
+  }
 }
 
 function openFilterSheet() {
@@ -1930,8 +2284,20 @@ function init() {
     applyFilterMutation(select.dataset.filter, select.value);
   });
 
-  // Mobile quick chip bar
+  // Mobile facet trigger bar
   dom.mobileChipBar?.addEventListener('click', (e) => {
+    const removeBtn = e.target.closest('[data-remove-filter]');
+    if (removeBtn) {
+      applyFilterMutation(removeBtn.dataset.removeFilter, '');
+      return;
+    }
+
+    const facetBtn = e.target.closest('[data-facet-open]');
+    if (facetBtn) {
+      openFacetSheet(facetBtn.dataset.facetOpen, facetBtn);
+      return;
+    }
+
     if (e.target.closest('#btn-open-filter-sheet')) {
       openFilterSheet();
       return;
@@ -1939,21 +2305,54 @@ function init() {
 
     if (e.target.closest('[data-quick-offline]')) {
       toggleOfflineOnlyFilter();
+    }
+  });
+
+  // Always-visible active filter pills bar (desktop + mobile)
+  dom.activeFiltersBar?.addEventListener('click', (e) => {
+    const removeBtn = e.target.closest('[data-remove-filter]');
+    if (removeBtn) {
+      const key = removeBtn.dataset.removeFilter;
+      if (key === 'offlineOnly') {
+        toggleOfflineOnlyFilter(false);
+      } else {
+        applyFilterMutation(key, '');
+      }
       return;
     }
 
-    const levelChip = e.target.closest('[data-quick-level]');
-    if (levelChip) {
-      const target = levelChip.dataset.quickLevel;
-      applyFilterMutation('level', state.filters.level === target ? '' : target);
-      return;
+    if (e.target.closest('#btn-clear-filter-pills')) {
+      clearFiltersKeepQuery();
     }
+  });
 
-    const semChip = e.target.closest('[data-quick-sem]');
-    if (semChip) {
-      const target = semChip.dataset.quickSem;
-      applyFilterMutation('sem', state.filters.sem === target ? '' : target);
+  // Scoped search recovery banner
+  dom.searchScopeBanner?.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-expand-search-scope')) {
+      clearFiltersKeepQuery();
     }
+  });
+
+  // Lightweight single-facet option sheet (1-tap apply & close)
+  dom.facetSheetOptions?.addEventListener('click', (e) => {
+    const optBtn = e.target.closest('[data-facet-value]');
+    if (!optBtn || !state.activeFacetKey) return;
+    const key = state.activeFacetKey;
+    const val = optBtn.dataset.facetValue || '';
+    applyFilterMutation(key, val);
+    closeFacetSheet({ restoreFocus: false });
+    const focusTarget = dom.mobileChipBar?.querySelector(`[data-facet-open="${key}"]`);
+    if (focusTarget && typeof focusTarget.focus === 'function') {
+      focusTarget.focus();
+    }
+  });
+  dom.btnFacetSheetClose?.addEventListener('click', () => closeFacetSheet({ restoreFocus: true }));
+  dom.facetSheet?.addEventListener('click', (e) => {
+    if (e.target === dom.facetSheet) closeFacetSheet({ restoreFocus: true });
+  });
+  dom.facetSheet?.addEventListener('close', () => {
+    state.activeFacetKey = '';
+    syncDialogLockClass();
   });
 
   // Mobile bottom-sheet filter drawer
@@ -2071,6 +2470,11 @@ function init() {
         readerController.open(resource, { triggerBtn: actionEl });
         return;
       }
+    }
+
+    if (e.target.closest('#btn-search-all-materials')) {
+      clearFiltersKeepQuery();
+      return;
     }
 
     if (e.target.closest('#btn-clear-filters')) {
