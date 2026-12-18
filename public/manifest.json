@@ -305,6 +305,41 @@
     "uploadedAt": "2026-11-25T21:06:20.545Z"
   },
   {
+    "id": "gns101-past-question-undated-KUZU6x",
+    "courseCode": "GNS 101",
+    "aliases": [
+      "GNS101",
+      "GNS 101"
+    ],
+    "courseTitle": "Copy of GNS101 Past Questions & Solutions",
+    "fileName": "Copy of GNS101 Past Questions & Solutions.pdf",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 100,
+    "semester": 1,
+    "type": "Past Question",
+    "year": null,
+    "fileId": "1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x",
+    "fileSize": 6762162,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x",
+    "driveViewUrl": "https://drive.google.com/file/d/1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x/view",
+    "isPublic": true,
+    "tags": [
+      "gns101",
+      "gns 101",
+      "all departments",
+      "past question",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-11-25T21:07:31.760Z"
+  },
+  {
     "id": "general-past-question-undated-oNZHmC",
     "courseCode": "GENERAL",
     "aliases": [],
@@ -1037,14 +1072,14 @@
     "uploadedAt": "2026-11-25T12:11:47.560Z"
   },
   {
-    "id": "gns101-resource-undated-mgdxc_",
-    "courseCode": "GNS 101",
+    "id": "chm101-resource-undated-NqSIml",
+    "courseCode": "CHM 101",
     "aliases": [
-      "GNS101",
-      "GNS 101"
+      "CHM101",
+      "CHM 101"
     ],
-    "courseTitle": "Copy of GNS 101 Additional Materials",
-    "fileName": "Copy of GNS 101 Additional Materials.pdf",
+    "courseTitle": "CHM 101 Introductory Chemistry 1",
+    "fileName": "CHM 101- Introductory Chemistry 1",
     "department": "All Departments",
     "departments": [
       "ALL"
@@ -1053,58 +1088,23 @@
     "semester": 1,
     "type": "Resource",
     "year": null,
-    "fileId": "1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_",
-    "fileSize": 1335938,
+    "fileId": "1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml",
+    "fileSize": 2364047,
     "mimeType": "application/pdf",
     "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_",
-    "driveViewUrl": "https://drive.google.com/file/d/1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_/view",
+    "previewUrl": "https://drive.google.com/file/d/1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml",
+    "driveViewUrl": "https://drive.google.com/file/d/1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml/view",
     "isPublic": true,
     "tags": [
-      "gns101",
-      "gns 101",
+      "chm101",
+      "chm 101",
       "all departments",
       "resource",
       "pdf"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-25T21:07:34.121Z"
-  },
-  {
-    "id": "gns101-lecture-notes-undated-Ntquys",
-    "courseCode": "GNS 101",
-    "aliases": [
-      "GNS101",
-      "GNS 101"
-    ],
-    "courseTitle": "Copy of GNS 101 Complete Lecture Note",
-    "fileName": "Copy of GNS 101 Complete Lecture Note.pdf",
-    "department": "All Departments",
-    "departments": [
-      "ALL"
-    ],
-    "level": 100,
-    "semester": 1,
-    "type": "Lecture Notes",
-    "year": null,
-    "fileId": "1oqPmsUUGungcuasXi_kK6ewQi9Ntquys",
-    "fileSize": 39328425,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1oqPmsUUGungcuasXi_kK6ewQi9Ntquys/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1oqPmsUUGungcuasXi_kK6ewQi9Ntquys",
-    "driveViewUrl": "https://drive.google.com/file/d/1oqPmsUUGungcuasXi_kK6ewQi9Ntquys/view",
-    "isPublic": true,
-    "tags": [
-      "gns101",
-      "gns 101",
-      "all departments",
-      "lecture notes",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-11-25T21:07:34.121Z"
+    "uploadedAt": "2026-12-17T08:06:57.870Z"
   },
   {
     "id": "gns101-syllabus-undated-DNAWdC",
@@ -1177,46 +1177,14 @@
     "uploadedAt": "2026-11-25T21:07:34.121Z"
   },
   {
-    "id": "gns101-past-question-undated-KUZU6x",
+    "id": "gns101-resource-undated-mgdxc_",
     "courseCode": "GNS 101",
     "aliases": [
       "GNS101",
       "GNS 101"
     ],
-    "courseTitle": "Copy of GNS101 Past Questions & Solutions",
-    "fileName": "Copy of GNS101 Past Questions & Solutions.pdf",
-    "department": "All Departments",
-    "departments": [
-      "ALL"
-    ],
-    "level": 100,
-    "semester": 1,
-    "type": "Past Question",
-    "year": null,
-    "fileId": "1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x",
-    "fileSize": 6762162,
-    "mimeType": "application/pdf",
-    "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x",
-    "driveViewUrl": "https://drive.google.com/file/d/1NnOZCMnDPkZBmK1PK77Y_8mYH_KUZU6x/view",
-    "isPublic": true,
-    "tags": [
-      "gns101",
-      "gns 101",
-      "all departments",
-      "past question",
-      "pdf"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-11-25T21:07:31.760Z"
-  },
-  {
-    "id": "general-resource-undated-NqSIml",
-    "courseCode": "GENERAL",
-    "aliases": [],
-    "courseTitle": "Document from Opeyemi Ogunshina",
-    "fileName": "Document from Opeyemi Ogunshina",
+    "courseTitle": "GNS 101 Use of English",
+    "fileName": "GNS 101 - Use of English",
     "department": "All Departments",
     "departments": [
       "ALL"
@@ -1225,28 +1193,33 @@
     "semester": 1,
     "type": "Resource",
     "year": null,
-    "fileId": "1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml",
-    "fileSize": 2364047,
+    "fileId": "1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_",
+    "fileSize": 1335938,
     "mimeType": "application/pdf",
     "fileExt": "PDF",
-    "previewUrl": "https://drive.google.com/file/d/1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml",
-    "driveViewUrl": "https://drive.google.com/file/d/1LPPRHd_WtqNhy31azrYMRcsCUuNqSIml/view",
+    "previewUrl": "https://drive.google.com/file/d/1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_",
+    "driveViewUrl": "https://drive.google.com/file/d/1E3XEqI-lCPp6ApKXm_WHLrcNVJmgdxc_/view",
     "isPublic": true,
     "tags": [
+      "gns101",
+      "gns 101",
       "all departments",
       "resource",
       "pdf"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-30T08:38:37.027Z"
+    "uploadedAt": "2026-12-17T08:10:24.796Z"
   },
   {
-    "id": "general-resource-undated-VzEcWU",
-    "courseCode": "GENERAL",
-    "aliases": [],
-    "courseTitle": "Document from Opeyemi Ogunshina",
-    "fileName": "Document from Opeyemi Ogunshina",
+    "id": "mth101-resource-undated-VzEcWU",
+    "courseCode": "MTH 101",
+    "aliases": [
+      "MTH101",
+      "MTH 101"
+    ],
+    "courseTitle": "Elementary Mathematics I",
+    "fileName": "MTH 101 - Algebra and Trigonometry ",
     "department": "All Departments",
     "departments": [
       "ALL"
@@ -1264,25 +1237,32 @@
     "driveViewUrl": "https://drive.google.com/file/d/1w8Jbji99u09pLj55nKjw9cj0FDVzEcWU/view",
     "isPublic": true,
     "tags": [
+      "elementary",
+      "mathematics",
+      "mth101",
+      "mth 101",
       "all departments",
       "resource",
       "pptx"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-27T09:26:07.231Z",
+    "uploadedAt": "2026-12-17T08:07:24.509Z",
     "convertedPdf": {
       "id": "pdf-1w8Jbji99u09pLj55nKjw9cj0FDVzEcWU",
       "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1w8Jbji99u09pLj55nKjw9cj0FDVzEcWU.pdf",
       "fileSize": 39393,
-      "sourceModifiedTime": "2026-11-27T09:26:07.231Z"
+      "sourceModifiedTime": "2026-12-17T08:07:24.509Z"
     }
   },
   {
-    "id": "general-resource-undated-UuF9vq",
-    "courseCode": "GENERAL",
-    "aliases": [],
-    "courseTitle": "Document from Opeyemi Ogunshina",
-    "fileName": "Document from Opeyemi Ogunshina",
+    "id": "mth101-resource-undated-UuF9vq",
+    "courseCode": "MTH 101",
+    "aliases": [
+      "MTH101",
+      "MTH 101"
+    ],
+    "courseTitle": "Elementary Mathematics I",
+    "fileName": "MTH 101 - Set Theory",
     "department": "All Departments",
     "departments": [
       "ALL"
@@ -1300,18 +1280,57 @@
     "driveViewUrl": "https://drive.google.com/file/d/1-GnycqpHakdcQiz9YsVXMQ_R7IUuF9vq/view",
     "isPublic": true,
     "tags": [
+      "elementary",
+      "mathematics",
+      "mth101",
+      "mth 101",
       "all departments",
       "resource",
       "ppt"
     ],
     "verified": true,
-    "uploadedAt": "2026-11-26T09:33:15.622Z",
+    "uploadedAt": "2026-12-17T08:05:13.509Z",
     "convertedPdf": {
       "id": "pdf-1-GnycqpHakdcQiz9YsVXMQ_R7IUuF9vq",
       "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1-GnycqpHakdcQiz9YsVXMQ_R7IUuF9vq.pdf",
       "fileSize": 2492216,
-      "sourceModifiedTime": "2026-11-26T09:33:15.622Z"
+      "sourceModifiedTime": "2026-12-17T08:05:13.509Z"
     }
+  },
+  {
+    "id": "gns101-lecture-notes-undated-Ntquys",
+    "courseCode": "GNS 101",
+    "aliases": [
+      "GNS101",
+      "GNS 101"
+    ],
+    "courseTitle": "Old GNS 101 Lecture notes",
+    "fileName": "Old GNS 101 - Lecture notes ",
+    "department": "All Departments",
+    "departments": [
+      "ALL"
+    ],
+    "level": 100,
+    "semester": 1,
+    "type": "Lecture Notes",
+    "year": null,
+    "fileId": "1oqPmsUUGungcuasXi_kK6ewQi9Ntquys",
+    "fileSize": 39328425,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1oqPmsUUGungcuasXi_kK6ewQi9Ntquys/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1oqPmsUUGungcuasXi_kK6ewQi9Ntquys",
+    "driveViewUrl": "https://drive.google.com/file/d/1oqPmsUUGungcuasXi_kK6ewQi9Ntquys/view",
+    "isPublic": true,
+    "tags": [
+      "gns101",
+      "gns 101",
+      "all departments",
+      "lecture notes",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-17T08:15:53.091Z"
   },
   {
     "id": "phy101-resource-undated-FrGRSi",
@@ -1481,42 +1500,6 @@
       "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1cCG5UyOabkhKVFeXTtlvsV0LXr5d7Kr6.pdf",
       "fileSize": 551909,
       "sourceModifiedTime": "2026-12-11T10:08:07.320Z"
-    }
-  },
-  {
-    "id": "general-resource-undated-frVTje",
-    "courseCode": "GENERAL",
-    "aliases": [],
-    "courseTitle": "Document from Opeyemi Ogunshina",
-    "fileName": "Document from Opeyemi Ogunshina",
-    "department": "All Departments",
-    "departments": [
-      "ALL"
-    ],
-    "level": 200,
-    "semester": 1,
-    "type": "Resource",
-    "year": null,
-    "fileId": "19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
-    "fileSize": 81249,
-    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "fileExt": "PPTX",
-    "previewUrl": "https://drive.google.com/file/d/19bV0jXFYF3rTnoNhNBdT158cy5frVTje/preview",
-    "downloadUrl": "https://drive.google.com/uc?export=download&id=19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
-    "driveViewUrl": "https://drive.google.com/file/d/19bV0jXFYF3rTnoNhNBdT158cy5frVTje/view",
-    "isPublic": true,
-    "tags": [
-      "all departments",
-      "resource",
-      "pptx"
-    ],
-    "verified": true,
-    "uploadedAt": "2026-12-10T15:24:52.558Z",
-    "convertedPdf": {
-      "id": "pdf-19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
-      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/19bV0jXFYF3rTnoNhNBdT158cy5frVTje.pdf",
-      "fileSize": 240129,
-      "sourceModifiedTime": "2026-12-10T15:24:52.558Z"
     }
   },
   {
@@ -4567,6 +4550,55 @@
       "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/1xUTu6Ne16j8VzYRRGJH7d6ieYeMywXD3.pdf",
       "fileSize": 703708,
       "sourceModifiedTime": "2026-12-08T16:55:15.842Z"
+    }
+  },
+  {
+    "id": "sen301-resource-undated-frVTje",
+    "courseCode": "SE 301",
+    "aliases": [
+      "SEN301",
+      "SEN 301",
+      "SE301",
+      "SE 301"
+    ],
+    "courseTitle": "Software Architecture and Design",
+    "fileName": "SEN 301",
+    "department": "Software Engineering",
+    "departments": [
+      "Software Engineering"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Resource",
+    "year": null,
+    "fileId": "19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
+    "fileSize": 81249,
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "fileExt": "PPTX",
+    "previewUrl": "https://drive.google.com/file/d/19bV0jXFYF3rTnoNhNBdT158cy5frVTje/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
+    "driveViewUrl": "https://drive.google.com/file/d/19bV0jXFYF3rTnoNhNBdT158cy5frVTje/view",
+    "isPublic": true,
+    "tags": [
+      "software",
+      "architecture",
+      "and",
+      "design",
+      "sen301",
+      "sen 301",
+      "se301",
+      "se 301",
+      "software engineering",
+      "resource",
+      "pptx"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-17T08:04:17.758Z",
+    "convertedPdf": {
+      "id": "pdf-19bV0jXFYF3rTnoNhNBdT158cy5frVTje",
+      "url": "https://github.com/Donops-07/focitsa_repository/releases/download/converted-slides/19bV0jXFYF3rTnoNhNBdT158cy5frVTje.pdf",
+      "fileSize": 240129,
+      "sourceModifiedTime": "2026-12-17T08:04:17.758Z"
     }
   }
 ]
