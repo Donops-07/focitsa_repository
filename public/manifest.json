@@ -4268,6 +4268,77 @@
     "uploadedAt": "2026-08-20T08:10:38.000Z"
   },
   {
+    "id": "csc305-textbook-undated-R-_hr4",
+    "courseCode": "CSC 305",
+    "aliases": [
+      "CSC305",
+      "CSC 305",
+      "COS305",
+      "COS 305"
+    ],
+    "courseTitle": "Theory of Computation",
+    "fileName": "Introduction to the Theory of Computation 3rd Edition.pdf",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Textbook",
+    "year": null,
+    "fileId": "1XvF2zAbRkOlPof1BOLH1R2BgJVR-_hr4",
+    "fileSize": 5596721,
+    "mimeType": "application/pdf",
+    "fileExt": "PDF",
+    "previewUrl": "https://drive.google.com/file/d/1XvF2zAbRkOlPof1BOLH1R2BgJVR-_hr4/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1XvF2zAbRkOlPof1BOLH1R2BgJVR-_hr4",
+    "driveViewUrl": "https://drive.google.com/file/d/1XvF2zAbRkOlPof1BOLH1R2BgJVR-_hr4/view",
+    "isPublic": true,
+    "tags": [
+      "theory",
+      "computation",
+      "csc305",
+      "csc 305",
+      "cos305",
+      "cos 305",
+      "computer science",
+      "textbook",
+      "pdf"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-27T10:41:54.148Z"
+  },
+  {
+    "id": "general-textbook-undated-2UATRA",
+    "courseCode": "GENERAL",
+    "aliases": [],
+    "courseTitle": "Theory of Computing",
+    "fileName": "Theory of Computing",
+    "department": "Computer Science",
+    "departments": [
+      "Computer Science"
+    ],
+    "level": 300,
+    "semester": 1,
+    "type": "Textbook",
+    "year": null,
+    "fileId": "1P0CBhULpJrsTZ4_D0MA9ZIlpBT2UATRA",
+    "fileSize": 108,
+    "mimeType": "text/plain",
+    "fileExt": "TXT",
+    "previewUrl": "https://drive.google.com/file/d/1P0CBhULpJrsTZ4_D0MA9ZIlpBT2UATRA/preview",
+    "downloadUrl": "https://drive.google.com/uc?export=download&id=1P0CBhULpJrsTZ4_D0MA9ZIlpBT2UATRA",
+    "driveViewUrl": "https://drive.google.com/file/d/1P0CBhULpJrsTZ4_D0MA9ZIlpBT2UATRA/view",
+    "isPublic": true,
+    "tags": [
+      "computer science",
+      "textbook",
+      "txt"
+    ],
+    "verified": true,
+    "uploadedAt": "2026-12-27T10:40:49.737Z"
+  },
+  {
     "id": "csc305-resource-undated-uuzoBM",
     "courseCode": "CSC 305",
     "aliases": [
